@@ -86,7 +86,12 @@ export const PREFIX = {
   REJECT_APPLICATION_MODAL: 'reject_application_modal',
   /** Client: may the build / the review appear on soucampus.online — site_consent:ticketId:portfolio|review:yes|no */
   SITE_CONSENT: 'site_consent',
+  /** Manager on a panel button: open a ticket for a client — modal customId staff_open:type */
+  STAFF_OPEN_MODAL: 'staff_open',
 };
+
+/** How many people a manager can put into a ticket at once (the staff_open modal). */
+export const MAX_STAFF_OPEN_CLIENTS = 5;
 
 /** Team application form: field key (in ticket_fields, prefixed app_) -> modal label. Discord allows 5 inputs. */
 export const APPLICATION_FIELDS = {

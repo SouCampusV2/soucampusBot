@@ -41,6 +41,7 @@ import { handleSubmitReview } from '../../interactions/handlers/submitReview.js'
 import { handleSubmitReviewModal } from '../../interactions/handlers/submitReviewModal.js';
 import { handleCloseTicket } from '../../interactions/handlers/closeTicket.js';
 import { handleKeepChannel } from '../../interactions/handlers/keepChannel.js';
+import { handleStaffOpenModal } from '../../interactions/handlers/staffOpenTicket.js';
 import {
   handleStartApplication,
   handleApplicationModal,
@@ -147,6 +148,7 @@ export function registerTicketModule(client) {
   registerHandler(PREFIX.CLOSE_TICKET, handleCloseTicket);
   registerHandler(PREFIX.SITE_CONSENT, handleSiteConsent);
   registerHandler(PREFIX.KEEP_CHANNEL, handleKeepChannel);
+  registerHandler(PREFIX.STAFF_OPEN_MODAL, handleStaffOpenModal);
   registerHandler(PREFIX.START_APPLICATION, handleStartApplication);
   registerHandler(PREFIX.APPLICATION_MODAL, handleApplicationModal);
   registerHandler(PREFIX.ACCEPT_APPLICATION, handleAcceptApplication);

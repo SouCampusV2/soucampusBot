@@ -131,7 +131,7 @@ export function fakeClient(channels = []) {
  * Fake interaction. Enforces Discord's "answer once" rule: a second reply/update throws,
  * just like the real API does.
  */
-export function fakeInteraction({ client, member, guild, channel, fields = {}, selects = {}, files = {}, values, message } = {}) {
+export function fakeInteraction({ client, member, guild, channel, fields = {}, selects = {}, files = {}, users = {}, values, message } = {}) {
   const user = {
     ...member.user,
     send: async (content) => client?.dms.push({ to: member.id, content }),
@@ -153,6 +153,8 @@ export function fakeInteraction({ client, member, guild, channel, fields = {}, s
       getStringSelectValues: (key) => selects[key] ?? [],
       // Modal file uploads: { field_references: [{ url, name }] }; null when none, like discord.js.
       getUploadedFiles: (key) => (files[key] ? new Collection(files[key].map((f, n) => [String(n), f])) : null),
+      // Modal user selects: { field_clients: [{ id, username, bot? }] }; null when nothing picked.
+      getSelectedUsers: (key) => (users[key] ? new Collection(users[key].map((u) => [u.id, u])) : null),
     },
   };
   const acknowledged = () => interaction.replied || interaction.deferred;

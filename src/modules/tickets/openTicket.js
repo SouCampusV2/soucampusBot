@@ -9,7 +9,8 @@ import { getTicketChannelName } from '../../utils/channelNaming.js';
 import { getManagerRoles } from '../../utils/permissions.js';
 import { getSetting } from '../../core/GuildConfig.js';
 import { createTicket, getTicketById } from './TicketRepository.js';
-import { ticketWelcomePayload } from '../../embeds/templates.js';
+import { ticketWelcomePayload, staffOpenedPayload } from '../../embeds/templates.js';
+import { addTicketMember } from '../clients/ClientTiers.js';
 import { pingStaff } from '../../utils/notify.js';
 
 /** Answer for a server where /setup was not run yet. */
@@ -32,26 +33,38 @@ export function ticketCategoryId(guildId, type) {
  * @param {import('discord.js').Guild} guild
  * @param {{ id: string, username?: string }} user - the client
  * @param {string} type - TICKET_TYPES value
+ * @param {object} [options] - only when a manager opens the ticket for someone (staff_open)
+ * @param {string} [options.name] - channel name after the type prefix; defaults to the client's username
+ * @param {string[]} [options.members] - more people let into the channel, counted as clients of the order
+ * @param {string} [options.openedBy] - the manager's id: no staff ping (they know), a greeting line instead
  * @returns {Promise<{ channel: import('discord.js').TextChannel, ticket: object }>}
  */
-export async function openTicketChannel(guild, user, type) {
+export async function openTicketChannel(guild, user, type, { name, members = [], openedBy } = {}) {
+  const canTalk = PermissionFlagsBits.ViewChannel | PermissionFlagsBits.SendMessages;
   const overwrites = [
     { id: guild.id, deny: PermissionFlagsBits.ViewChannel },
-    { id: user.id, allow: PermissionFlagsBits.ViewChannel | PermissionFlagsBits.SendMessages },
+    { id: user.id, allow: canTalk },
+    ...members.map((id) => ({ id, allow: canTalk })),
   ];
   for (const role of getManagerRoles(guild)) {
-    overwrites.push({ id: role.id, allow: PermissionFlagsBits.ViewChannel | PermissionFlagsBits.SendMessages });
+    overwrites.push({ id: role.id, allow: canTalk });
   }
   const channel = await guild.channels.create({
-    name: getTicketChannelName(type, user.username || 'user'),
+    name: getTicketChannelName(type, name || user.username || 'user'),
     type: ChannelType.GuildText,
     parent: ticketCategoryId(guild.id, type),
     permissionOverwrites: overwrites,
   });
   const { id } = createTicket({ type, guildId: guild.id, clientId: user.id, clientChannelId: channel.id });
   const ticket = getTicketById(id);
+  // Same table as /invite: client tiers count everyone in the order's channel.
+  for (const memberId of members) addTicketMember(ticket.id, memberId, openedBy ?? user.id);
   await channel.send(ticketWelcomePayload(ticket));
-  const label = { order: 'order', help: 'support', application: 'team application' }[type] || type;
-  await pingStaff(channel, `new ${label} ticket #${ticket.number ?? ticket.id} from <@${user.id}>.`);
+  if (openedBy) {
+    await channel.send(staffOpenedPayload(openedBy, [user.id, ...members]));
+  } else {
+    const label = { order: 'order', help: 'support', application: 'team application' }[type] || type;
+    await pingStaff(channel, `new ${label} ticket #${ticket.number ?? ticket.id} from <@${user.id}>.`);
+  }
   return { channel, ticket };
 }

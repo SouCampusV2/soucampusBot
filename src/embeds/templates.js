@@ -16,6 +16,7 @@ import {
   ButtonBuilder,
   ButtonStyle,
   StringSelectMenuBuilder,
+  UserSelectMenuBuilder,
   ModalBuilder,
   TextInputBuilder,
   TextInputStyle,
@@ -31,6 +32,7 @@ import {
   MINECRAFT_VERSIONS,
   MAX_REFERENCE_FILES,
   REFERENCE_MESSAGES_FIELD,
+  MAX_STAFF_OPEN_CLIENTS,
 } from '../constants.js';
 import { getSetting } from '../core/GuildConfig.js';
 import { estimateOrder, formatEstimate } from '../utils/pricing.js';
@@ -347,7 +349,51 @@ function question(label, description, component) {
   const item = new LabelBuilder().setLabel(label).setDescription(description);
   if (component instanceof TextInputBuilder) return item.setTextInputComponent(component);
   if (component instanceof StringSelectMenuBuilder) return item.setStringSelectMenuComponent(component);
+  if (component instanceof UserSelectMenuBuilder) return item.setUserSelectMenuComponent(component);
   return item.setFileUploadComponent(component);
+}
+
+/**
+ * First line in a ticket a manager opened for someone: pings everyone who was put in.
+ * @param {string} managerId
+ * @param {string[]} userIds - the client first, then the others
+ */
+export function staffOpenedPayload(managerId, userIds) {
+  const people = userIds.map((id) => `<@${id}>`).join(', ');
+  return {
+    content: `👋 ${people} — <@${managerId}> opened this ticket for you. Write here any time.`,
+    allowedMentions: { users: userIds },
+  };
+}
+
+const STAFF_OPEN_TITLE = { order: 'Open an order for a client', help: 'Open a support ticket', application: 'Open an application' };
+
+/**
+ * Manager pressed a panel button: who goes into the new ticket and what the channel is called.
+ * The first person picked is the ticket's client; the rest are added like with /invite.
+ * customId staff_open:type
+ * @param {string} type - TICKET_TYPES value
+ */
+export function buildStaffOpenModal(type) {
+  const people = new UserSelectMenuBuilder()
+    .setCustomId('field_clients')
+    .setPlaceholder('Pick the client (yourself, to open it for you)')
+    .setMinValues(1)
+    .setMaxValues(MAX_STAFF_OPEN_CLIENTS)
+    .setRequired(true);
+  const name = new TextInputBuilder()
+    .setCustomId('field_ticket_name')
+    .setStyle(TextInputStyle.Short)
+    .setMaxLength(80)
+    .setRequired(false)
+    .setPlaceholder('e.g. fred');
+  return new ModalBuilder()
+    .setCustomId(`${PREFIX.STAFF_OPEN_MODAL}:${type}`)
+    .setTitle(STAFF_OPEN_TITLE[type] ?? 'Open a ticket')
+    .addLabelComponents(
+      question('Who is in the ticket', 'The first one picked is the client; the others are added to the channel.', people),
+      question('Ticket name', `Leave empty to use the client's name. The channel becomes ${type === 'application' ? 'apply' : type}-<name>.`, name)
+    );
 }
 
 function answerInput(key, value, { paragraph = false, placeholder } = {}) {

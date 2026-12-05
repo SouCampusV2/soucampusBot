@@ -289,7 +289,7 @@ export function getInfoPayload(guildId) {
           `**1.** Create an account on [soucampus.online](${SITE_URL}).\n` +
           `**2.** Open [Settings](${SITE_URL}/settings) → **Connect Discord**.\n` +
           '**3.** Stay on this server — you get the **Verified** role and the free builds channel opens ' +
-          '(it can take up to 15 minutes). Free maps on the site work the same way: linked and on the server.'
+          '(it can take a couple of minutes). Free maps on the site work the same way: linked and on the server.'
       )
     )
     .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small))

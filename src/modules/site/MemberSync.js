@@ -5,13 +5,13 @@
  * linked Discord to a site account AND are on this server (owner's rule, 23.11 / 06.12).
  * The site checks membership itself when someone links; this module keeps it current after that:
  *
- *   - full sync on start and every 15 minutes: all member ids → POST /api/discord/members
+ *   - full sync on start and every 2 minutes: all member ids → POST /api/discord/members
  *     (mode "full"). The site marks everyone missing from the list as gone and answers with the
  *     ids that are linked. The bot gives the Verified role to those and takes it from the rest.
  *   - join / leave events: one id at once (mode "event"), so leaving closes the site right away
  *     and a linked member who joins gets the role without waiting.
  *
- * No outbox: a lost event is healed by the next full sync (≤ 15 min), which is the source of truth.
+ * No outbox: a lost event is healed by the next full sync (≤ 2 min), which is the source of truth.
  * Signed like the bridge (signBody, same SITE_BRIDGE_SECRET). Off until SITE_MEMBERS_URL is set.
  */
 
@@ -20,7 +20,9 @@ import { signBody, bridgeAllowsGuild } from './SiteBridge.js';
 import { getSetting } from '../../core/GuildConfig.js';
 import { logger } from '../../utils/logger.js';
 
-export const FULL_SYNC_EVERY_MS = 15 * 60 * 1000;
+/** 2 minutes (owner, 06.12: 15 was too slow to wait for after linking). ~30 requests an hour
+ *  against the site's limit of 600. */
+export const FULL_SYNC_EVERY_MS = 2 * 60 * 1000;
 const REQUEST_TIMEOUT_MS = 20_000;
 /** A full answer that would strip Verified from more than half (and more than this many) is a site
  *  bug, not people unlinking at once: removals are skipped and logged. */
@@ -101,7 +103,8 @@ export async function fullSync(guild, options = {}) {
   let removed = 0;
   for (const m of toAdd) if (await changeRole(m, target.roleId, 'add')) added++;
   if (!skippedRemovals) for (const m of toRemove) if (await changeRole(m, target.roleId, 'remove')) removed++;
-  logger.info('Member sync: full', { members: members.length, linked: linked.size, added, removed });
+  // Every 2 minutes: a line only when something changed, else the log drowns.
+  logger[added || removed ? 'info' : 'debug']('Member sync: full', { members: members.length, linked: linked.size, added, removed });
   return { added, removed, ...(skippedRemovals && { skippedRemovals }) };
 }
 

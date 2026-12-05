@@ -55,6 +55,7 @@ export const SETTINGS = {
   role_notify_maps: { column: 'role_notify_maps', env: null },
   role_notify_free: { column: 'role_notify_free', env: null },
   role_notify_announcements: { column: 'role_notify_announcements', env: null },
+  role_verified: { column: 'role_verified', env: 'VERIFIED_ROLE_ID' },
 };
 
 /** In-memory cache: guildId -> config row. Invalidated on write. */

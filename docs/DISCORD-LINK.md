@@ -130,6 +130,9 @@ outbox, что у моста, чтобы события не терялись, �
 [`DISCORD-LINK-SITE-PROMPT.md`](DISCORD-LINK-SITE-PROMPT.md). Секрет на VPS
 выставлен.
 
+**06.12 (бот):** 🟡 Задача 1 написана — `modules/site/MemberSync.js`, интент
+`GuildMembers`, роль из `VERIFIED_ROLE_ID`. Выключена до `SITE_MEMBERS_URL`.
+
 ## Порядок
 
 1. Сайт: `POST /api/discord/members` по контракту выше (+ тест вектора

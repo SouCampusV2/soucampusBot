@@ -25,10 +25,11 @@ export function getBot(options = {}) {
     // MessageContent (privileged): read people's messages for ticket transcripts (Transcript.js).
     //   Enabled 2026-10-26 — the bot runs on ONE server, so the 100-server verification cap does not
     //   apply. Must also be ON in the Developer Portal, or login fails with "disallowed intents".
-    // GuildMembers is NOT requested: role checks use interaction.member, names come from
-    //   guild.members.fetch(id), a plain REST call.
+    // GuildMembers (privileged): join/leave events and the full member list for the website sync
+    //   (MemberSync.js — free builds only for members linked on soucampus.online, owner's decision
+    //   2026-12-06). ON in the Developer Portal since 04.12. Role checks still use interaction.member.
     // GuildMessages (not privileged): see new showcase posts to add reactions (showcaseReactions.js).
-    intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages, GatewayIntentBits.MessageContent],
+    intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMembers, GatewayIntentBits.GuildMessages, GatewayIntentBits.MessageContent],
     // Default for EVERY message the bot sends (security audit 2026-11, B-02): only user mentions
     // ping. Order forms, quotes and relayed conversation text are written by people, and the bot
     // is an administrator, so without this an `@everyone` or a role mention typed into a form

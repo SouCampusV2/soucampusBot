@@ -84,6 +84,7 @@ export async function fullSync(guild, options = {}) {
   if (!target) return null;
 
   const members = [...(await guild.members.fetch()).values()].filter((m) => !m.user?.bot);
+  if (!members.length) return null; // the site answers 400 to an empty full list
   const linked = await postMembers({ guildId: guild.id, mode: 'full', memberIds: members.map((m) => m.id) }, { ...options, config });
   if (!linked) return null;
 

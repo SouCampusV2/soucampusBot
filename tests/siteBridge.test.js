@@ -18,6 +18,15 @@ test('signature: hex HMAC-SHA256 of "<timestamp>.<body>" — fixed test vector',
   );
 });
 
+// Member sync body (MemberSync.js → /api/discord/members). Vector given by the site session
+// 06.12 and asserted on the site side too.
+test('signature: fixed test vector for a member-sync body', () => {
+  assert.equal(
+    signBody('test-secret', '1767225600', '{"guildId":"1196455838987063347","mode":"full","memberIds":["123456789012345678"]}'),
+    'a6309eadc36383b9082360915f1b7fa2d81cd5f184b908a3f4da444610f9b4be'
+  );
+});
+
 const okFetch = () => {
   const calls = [];
   const fn = async (url, init) => {

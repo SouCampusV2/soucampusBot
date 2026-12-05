@@ -50,7 +50,12 @@
 7. **Витрина:** в Discord `/setup showcase_channel #канал` → ссылку из ответа в
    Vercel как `DISCORD_SHOWCASE_WEBHOOK_URL` (вместе с остальным по
    `docs/phase4/site/README.md`).
-8. **Фаза 4 — включить мост на сайт** (когда будет сессия по сайту):
+8. **Фаза 4 — включить мост на сайт** (когда будет сессия по сайту).
+   06.12: на VPS секрет **выставлен** (`SITE_BRIDGE_URL`, `_SECRET`,
+   `_GUILDS`; копия `.env` до правки — `.env.bak-2026-12-05`). Осталось: то же
+   значение → Vercel `DISCORD_BRIDGE_SECRET` (Production + Preview) →
+   Redeploy. Значение — `ssh … 'grep ^SITE_BRIDGE_SECRET bocampus/.env'`.
+   Было:
    `docs/phase4/site/README.md` → «Порядок». Коротко: секрет → Vercel и
    `.env` на VPS (`SITE_BRIDGE_URL`, `SITE_BRIDGE_SECRET`); миграция preview →
    прод; файлы в сайт. До этого согласия клиентов копятся в очереди бота —

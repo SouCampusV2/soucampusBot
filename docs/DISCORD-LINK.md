@@ -125,6 +125,11 @@ outbox, что у моста, чтобы события не терялись, �
 Роли передаются опциями `/setup notifications`, ID роли в `customId` не
 кладётся. Шаги владельца — `OWNER-TASKS.md` п. 11.
 
+**06.12:** вход `/api/discord/members` на сайте отсутствует (нет ни в
+`master`, ни в `dev` сайта). Промпт для сессии сайта —
+[`DISCORD-LINK-SITE-PROMPT.md`](DISCORD-LINK-SITE-PROMPT.md). Секрет на VPS
+выставлен.
+
 ## Порядок
 
 1. Сайт: `POST /api/discord/members` по контракту выше (+ тест вектора

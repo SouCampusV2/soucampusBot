@@ -93,7 +93,7 @@ Minecraft-постройки: тикет → форма заказа → кво�
 | Team Application (форма, Accept → роль, Reject → причина) | 🟡 | `ApplicationFlow.js` |
 | Карточка заказа, оценка цены, репутация в квоте | 🟡 | `OrderCard.js`, `utils/pricing.js` |
 | `/orders`, `/stats`, лог-канал, авто-гигиена брошенных форм | 🟡 | `Reports.js`, `StaffLog.js`, `cleanupJob.js` |
-| Фаза 4 А: согласие клиента → черновик работы / отзыв на сайт (очередь, подпись) | 🟡 бот / 🟡 сайт (код в `master` сайта) / 🔴 мост не включён: на VPS нет `SITE_BRIDGE_*` | `docs/PHASE4.md` |
+| Фаза 4 А: согласие клиента → черновик работы / отзыв на сайт (очередь, подпись) | 🟡 бот / 🟡 сайт (код в `master` сайта) / 🟡 секрет на VPS с 06.12, 🔴 в Vercel (`DISCORD_BRIDGE_SECRET`) ещё нет | `docs/PHASE4.md` |
 | Фаза 4 Б: сайт → Discord во **все 4 канала** (портфолио, премейд, фри, анонсы): `/setup site_channel` выдаёт вебхук каждому, реакции бота под постройками; на сайте — кнопки, цветные плашки, отзывы на бесплатное без покупки | 🟡 бот / 🟡 сайт (`master` сайта, `09b64b9`) | вебхуки в Vercel — 27.10; публикацию с сайта живьём ещё не пробовали |
 | **Карточки information и notifications** (`/setup info`, `/setup notifications` — кнопки-переключатели ролей) | 🟡 код+тесты (05.12), не на VPS | `docs/DISCORD-LINK.md` Задача 2, `utils/cards.js` |
 | **Синхронизация участников с сайтом + роль Verified** | 🔴 ждёт вход сайта `POST /api/discord/members` (05.12 — 404) | `docs/DISCORD-LINK.md` Задача 1 |
@@ -136,7 +136,7 @@ Minecraft-постройки: тикет → форма заказа → кво�
 - `/setup notify who:@себя` — один раз.
 - Прогон `TEMP.md`.
 - Удалить вебхуки Captain Porto / Primo / Freebo (их ссылки были в чате).
-- Секрет моста на VPS — `OWNER-TASKS.md` п. 8; `/setup links` — п. 6.
+- Секрет моста → Vercel `DISCORD_BRIDGE_SECRET` (на VPS уже есть) — `OWNER-TASKS.md` п. 8; `/setup links` — п. 6.
 - Настройки сервера — `OWNER-TASKS.md` п. 1 (`/setup view`: отзывы, лог-канал).
 - Картинки для трёх закреплённых постов.
 - Swap 2 ГБ на VPS (под root).

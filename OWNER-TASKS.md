@@ -53,8 +53,9 @@
 8. **Фаза 4 — включить мост на сайт** (когда будет сессия по сайту).
    06.12: на VPS секрет **выставлен** (`SITE_BRIDGE_URL`, `_SECRET`,
    `_GUILDS`; копия `.env` до правки — `.env.bak-2026-12-05`). Осталось: то же
-   значение → Vercel `DISCORD_BRIDGE_SECRET` (Production + Preview) →
-   Redeploy. Значение — `ssh … 'grep ^SITE_BRIDGE_SECRET bocampus/.env'`.
+   значение → Vercel `DISCORD_BRIDGE_SECRET` — переменная там **уже есть**
+   (старое значение) → ⋯ → Edit, вставить без перевода строки, Production +
+   Preview → Redeploy. Секрет заменён 06.12 (первый попал в чат). Значение — `ssh … 'grep ^SITE_BRIDGE_SECRET bocampus/.env'`.
    Было:
    `docs/phase4/site/README.md` → «Порядок». Коротко: секрет → Vercel и
    `.env` на VPS (`SITE_BRIDGE_URL`, `SITE_BRIDGE_SECRET`); миграция preview →

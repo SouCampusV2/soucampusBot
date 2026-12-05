@@ -22,7 +22,7 @@
  *   /setup showcase_channel, announcements_channel — the same for one kind (older names, kept)
  *   /setup rules           [channel] [image] — post the rules card, or update ours in place
  *   /setup info            [channel] — post the "Welcome" information card, or update ours in place
- *   /setup notifications   [channel] [new_maps] [free_builds] [announcements] — ping-roles card with toggle buttons
+ *   /setup notifications   [channel] [new_maps] [premade_builds] [free_builds] [portfolio] [announcements] — ping-roles card
  *   /setup staff_channels              — Staff category: #staff-announcements + #staff-chat (managers + builders)
  *   /setup view                          — show current configuration
  */
@@ -247,7 +247,7 @@ export async function handleSetupCommand(interaction) {
         for (const { meta, role } of picked) setSetting(guildId, meta.setting, role.id);
         if (!configuredNotifyRoles(guildId).length) {
           await interaction.reply({
-            content: 'Give at least one role: new_maps, free_builds or announcements. Create them in Server Settings → Roles first.',
+            content: `Give at least one role: ${Object.values(NOTIFY_ROLES).map((m) => m.option).join(', ')}. Create them in Server Settings → Roles first.`,
             flags: MessageFlags.Ephemeral,
           });
           return;

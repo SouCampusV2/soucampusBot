@@ -93,13 +93,23 @@ export const PREFIX = {
 };
 
 /**
- * Ping roles a member can pick in the notifications card (/setup notifications).
+ * Ping roles a member can pick in the notifications card (/setup notifications). At most 5:
+ * the buttons share one action row. Premade / free / portfolio / announcements match the
+ * website's four Discord channels; New maps covers both shop and free maps.
  * kind (in the customId) -> the guild_config setting holding the role id, and how the button looks.
  * The role id is never in the customId: the handler can only give what /setup saved.
  */
 export const NOTIFY_ROLES = {
-  maps: { setting: 'role_notify_maps', option: 'new_maps', label: 'New maps', emoji: '🗺️', about: 'a new map lands in the shop' },
+  maps: { setting: 'role_notify_maps', option: 'new_maps', label: 'New maps', emoji: '🗺️', about: 'any new map comes out, in the shop or free' },
+  premade: {
+    setting: 'role_notify_premade',
+    option: 'premade_builds',
+    label: 'Premade builds',
+    emoji: '🛒',
+    about: 'a ready-made map lands in the shop',
+  },
   free: { setting: 'role_notify_free', option: 'free_builds', label: 'Free builds', emoji: '🎁', about: 'a free build is released' },
+  portfolio: { setting: 'role_notify_portfolio', option: 'portfolio', label: 'Portfolio', emoji: '🖼️', about: 'we show a new build made for a client' },
   announcements: {
     setting: 'role_notify_announcements',
     option: 'announcements',

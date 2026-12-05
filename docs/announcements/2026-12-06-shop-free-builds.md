@@ -1,7 +1,7 @@
 # Анонс «Shop open, free builds for members» — черновик 06.12
 
 Куда: #🌸announcements (`1234439949160546334`), сообщением **бота** (REST,
-токен бота — правило «пост от бота — не вебхуком»). ~1600 символов, лимит 2000.
+токен бота — правило «пост от бота — не вебхуком»). ~1860 символов с ID каналов (лимит 2000).
 Заменяет черновик 27.10 (`2026-10-27-whats-new.md`): его «coming next» —
 магазин — уже сделан, публиковать старый смысла нет.
 
@@ -14,8 +14,11 @@
 Перед публикацией:
 - создать #🌸information и #🌸notifications и подставить их ID вместо
   `<#INFO>` и `<#NOTIFY>`;
-- решение владельца: пинговать ли @everyone; про скидки 5% / 15% — в
-  анонсе их нет (правила скидок в боте и в черновике 27.10 расходятся).
+- решение владельца: пинговать ли @everyone;
+- скидки — решение владельца 06.12: 5% на первый заказ через тикет + ещё 10%
+  за 5 приглашённых, которые остались (было 15% в черновике 27.10);
+  складываются до 15%. ⚠️ Бот после оплаты объявляет роли Client «5% на
+  следующий заказ» (`ClientTiers.js`) — это другая скидка; сверить, нужна ли.
 
 Статус: 🔴 не опубликован.
 
@@ -24,7 +27,7 @@
 ```
 # SouCampus Builds — what's new 🌸
 
-Hey everyone! A busy month behind the scenes, so here's what changed.
+Hey everyone! 👋 Whether you've been here since day one or just joined this week, I'm really glad to see you all here. This server started as a small corner for my builds, and it's turning into a real community of server owners and builders. Thank you for that! A lot has happened behind the scenes, so here's the full update.
 
 ## 🛒 The shop is open
 > Ready-made maps are live on **https://soucampus.online/marketplace**: pay, download, drop it into your server.
@@ -38,7 +41,7 @@ Hey everyone! A busy month behind the scenes, so here's what changed.
 > Leave the server, and free access closes on both sides.
 
 ## 🔔 Pick your pings
-> In <#NOTIFY> press a button to get pinged about new maps, free builds or announcements. Press it again to stop.
+> In <#NOTIFY> press a button to get pinged about new maps, premade builds, free builds, portfolio or announcements. Press it again to stop.
 > New here? <#INFO> has every link in one place.
 
 ## 🎨 For builders
@@ -46,6 +49,11 @@ Hey everyone! A busy month behind the scenes, so here's what changed.
 
 ## 🧱 Custom builds
 > Still the heart of it: open a ticket in <#1232357370630508675>, fill a short form and get a price guide right away (about **€1.5 per block of map side**).
+
+## 💸 Discounts
+> **First order through a ticket: 5% off**
+> **Invite 5 friends who join and stay** on the server, then tell staff in a ticket: **another 10% off**
+> They stack: up to **15% off** your first order
 
 Thanks for being here. This server is where everything happens first. ❤️
 ```

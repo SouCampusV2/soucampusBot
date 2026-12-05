@@ -54,6 +54,8 @@ export const SETTINGS = {
   notifications_message_id: { column: 'notifications_message_id', env: null },
   role_notify_maps: { column: 'role_notify_maps', env: null },
   role_notify_free: { column: 'role_notify_free', env: null },
+  role_notify_premade: { column: 'role_notify_premade', env: null },
+  role_notify_portfolio: { column: 'role_notify_portfolio', env: null },
   role_notify_announcements: { column: 'role_notify_announcements', env: null },
   role_verified: { column: 'role_verified', env: 'VERIFIED_ROLE_ID' },
 };

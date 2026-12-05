@@ -84,8 +84,10 @@
    - создать каналы `information` и `notifications` (только чтение для
      @everyone, бот пишет) и три роли: New maps, Free builds, Announcements
      (роль бота — выше них, иначе кнопки ответят «could not change»);
+   - роли: New maps, Premade builds, Free builds, Portfolio, Announcements
+     (любые из пяти — кнопка только у заданных);
    - сначала `/setup notifications channel:#notifications new_maps:@…
-     free_builds:@… announcements:@…`, потом `/setup info channel:#information`
+     premade_builds:@… free_builds:@… portfolio:@… announcements:@…`, потом `/setup info channel:#information`
      — карточка info ссылается на канал notifications, поэтому второй;
    - поменяли канал/роль позже — та же команда ещё раз, пост правится на месте.
 

@@ -7,7 +7,7 @@ import { handleSetupCommand } from '../src/commands/setupCommand.js';
 import { handleNotifyRole } from '../src/interactions/handlers/notifyRole.js';
 import { getInfoPayload, getNotificationsPayload } from '../src/embeds/templates.js';
 import { getSetting } from '../src/core/GuildConfig.js';
-import { PREFIX } from '../src/constants.js';
+import { PREFIX, NOTIFY_ROLES } from '../src/constants.js';
 
 const json = (payload) => JSON.stringify(payload.components.map((c) => c.toJSON()));
 
@@ -91,6 +91,17 @@ test('/setup notifications saves roles, draws one button per role, and keeps rol
   assert.match(text, /notify_role:announcements/);
   assert.doesNotMatch(text, /notify_role:free/, 'no button for a role that is not set');
   assert.doesNotMatch(text, /r-maps"/, 'the role id is not in any customId');
+});
+
+test('all ping roles at once still fit one row of buttons (Discord allows 5)', () => {
+  const g = 'g-notify-all';
+  const kinds = Object.keys(NOTIFY_ROLES);
+  assert.ok(kinds.length <= 5, 'a sixth ping role needs a second button row');
+  for (const kind of kinds) setSetting(g, NOTIFY_ROLES[kind].setting, `r-${kind}`);
+  const text = json(getNotificationsPayload(g)); // building it validates the row
+  for (const kind of kinds) assert.match(text, new RegExp(`notify_role:${kind}"`));
+  assert.match(text, /Premade builds/);
+  assert.match(text, /Portfolio/);
 });
 
 test('a notify button gives the role, a second press takes it off, both answered privately', async () => {

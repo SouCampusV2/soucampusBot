@@ -48,6 +48,13 @@ export const SETTINGS = {
   role_client: { column: 'role_client', env: null },
   role_notable: { column: 'role_notable', env: null },
   role_vip: { column: 'role_vip', env: null },
+  channel_info: { column: 'channel_info', env: null },
+  info_message_id: { column: 'info_message_id', env: null },
+  channel_notifications: { column: 'channel_notifications', env: null },
+  notifications_message_id: { column: 'notifications_message_id', env: null },
+  role_notify_maps: { column: 'role_notify_maps', env: null },
+  role_notify_free: { column: 'role_notify_free', env: null },
+  role_notify_announcements: { column: 'role_notify_announcements', env: null },
 };
 
 /** In-memory cache: guildId -> config row. Invalidated on write. */

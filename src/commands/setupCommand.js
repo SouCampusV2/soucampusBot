@@ -21,15 +21,20 @@
  *                          portfolio / premade / free builds / announcements (one link per kind)
  *   /setup showcase_channel, announcements_channel — the same for one kind (older names, kept)
  *   /setup rules           [channel] [image] — post the rules card, or update ours in place
- *   /setup staff_channels                — Staff category: #staff-announcements + #staff-chat (managers + builders)
+ *   /setup info            [channel] — post the "Welcome" information card, or update ours in place
+ *   /setup notifications   [channel] [new_maps] [free_builds] [announcements] — ping-roles card with toggle buttons
+ *   /setup staff_channels              — Staff category: #staff-announcements + #staff-chat (managers + builders)
  *   /setup view                          — show current configuration
  */
 
 import { ChannelType, MessageFlags, PermissionFlagsBits, SlashCommandBuilder } from 'discord.js';
-import { setSetting, getSetting, getGuildConfig } from '../core/GuildConfig.js';
+import { setSetting, getGuildConfig } from '../core/GuildConfig.js';
 import { upsertPanel } from '../utils/panel.js';
 import { SITE_CHANNELS, connectSiteChannel } from '../modules/site/showcaseWebhook.js';
 import { upsertRules } from '../utils/rules.js';
+import { upsertCard, cardChannel } from '../utils/cards.js';
+import { getInfoPayload, getNotificationsPayload, configuredNotifyRoles } from '../embeds/templates.js';
+import { NOTIFY_ROLES } from '../constants.js';
 import { parseReactionList } from '../modules/site/showcaseReactions.js';
 import { ensureStaffChannels, STAFF_ROLES_MISSING } from '../modules/staff/staffChannels.js';
 import { replyError } from '../utils/replies.js';
@@ -113,6 +118,17 @@ export const setupCommandData = new SlashCommandBuilder()
       .addChannelOption((o) => o.setName('channel').setDescription('Channel (defaults to the last one used, else here)').addChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement))
       .addStringOption((o) => o.setName('image').setDescription('Picture under the rules (https://…); "none" removes it')))
   .addSubcommand((s) =>
+    s.setName('info').setDescription('Post the "Welcome to SouCampus Builds" card, or update ours in place')
+      .addChannelOption((o) => o.setName('channel').setDescription('Channel (defaults to the last one used, else here)').addChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement)))
+  .addSubcommand((s) => {
+    s.setName('notifications').setDescription('Post the ping-roles card (buttons members press), or update ours in place')
+      .addChannelOption((o) => o.setName('channel').setDescription('Channel (defaults to the last one used, else here)').addChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement));
+    for (const meta of Object.values(NOTIFY_ROLES)) {
+      s.addRoleOption((o) => o.setName(meta.option).setDescription(`Role for "${meta.label}" pings (keeps the saved one if empty)`));
+    }
+    return s;
+  })
+  .addSubcommand((s) =>
     s.setName('links').setDescription('Links and banner on the ticket panel')
       .addStringOption((o) => o.setName('terms').setDescription('Terms page (https://…)'))
       .addStringOption((o) => o.setName('privacy').setDescription('Privacy page (https://…)'))
@@ -195,15 +211,58 @@ export async function handleSetupCommand(interaction) {
         }
         // Fetching and editing the old post can exceed Discord's 3 seconds.
         await interaction.deferReply({ flags: MessageFlags.Ephemeral });
-        const savedId = getSetting(guildId, 'channel_rules');
-        const channel =
-          interaction.options.getChannel('channel') ||
-          (savedId && (await interaction.client.channels.fetch(savedId).catch(() => null))) ||
-          interaction.channel;
+        const channel = await cardChannel(interaction, 'channel_rules');
         if (image) setSetting(guildId, 'rules_image_url', image.toLowerCase() === 'none' ? '' : image);
         const result = await upsertRules(channel);
         await interaction.editReply({
           content: result === 'updated' ? `✅ Rules updated in <#${channel.id}>.` : `✅ Rules posted in <#${channel.id}>.`,
+        });
+        return;
+      }
+      case 'info': {
+        await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+        const channel = await cardChannel(interaction, 'channel_info');
+        const result = await upsertCard(channel, {
+          payload: getInfoPayload(guildId),
+          channelKey: 'channel_info',
+          messageKey: 'info_message_id',
+        });
+        await interaction.editReply({
+          content:
+            `✅ Information card ${result} in <#${channel.id}>. ` +
+            'Its channel links come from the other /setup values — run this again after changing them.',
+        });
+        return;
+      }
+      case 'notifications': {
+        const picked = Object.values(NOTIFY_ROLES)
+          .map((meta) => ({ meta, role: interaction.options.getRole(meta.option) }))
+          .filter((p) => p.role);
+        // @everyone would "toggle" for the whole server; a bot-managed role cannot be given at all.
+        const bad = picked.find((p) => p.role.id === guildId || p.role.managed);
+        if (bad) {
+          await interaction.reply({ content: `**${bad.meta.option}** must be a normal role, not @everyone or a bot role.`, flags: MessageFlags.Ephemeral });
+          return;
+        }
+        for (const { meta, role } of picked) setSetting(guildId, meta.setting, role.id);
+        if (!configuredNotifyRoles(guildId).length) {
+          await interaction.reply({
+            content: 'Give at least one role: new_maps, free_builds or announcements. Create them in Server Settings → Roles first.',
+            flags: MessageFlags.Ephemeral,
+          });
+          return;
+        }
+        await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+        const channel = await cardChannel(interaction, 'channel_notifications');
+        const result = await upsertCard(channel, {
+          payload: getNotificationsPayload(guildId),
+          channelKey: 'channel_notifications',
+          messageKey: 'notifications_message_id',
+        });
+        await interaction.editReply({
+          content:
+            `✅ Notifications card ${result} in <#${channel.id}>. ` +
+            'The bot role must be above these roles to give them (Server Settings → Roles).',
         });
         return;
       }
@@ -355,6 +414,9 @@ export async function handleSetupCommand(interaction) {
           line('Free builds channel', cfg.channel_free, 'channel'),
           line('Rules channel', cfg.channel_rules, 'channel'),
           line('Rules picture', cfg.rules_image_url, 'text'),
+          line('Information channel', cfg.channel_info, 'channel'),
+          line('Notifications channel', cfg.channel_notifications, 'channel'),
+          line('Ping roles', configuredNotifyRoles(guildId).map((r) => r.roleId).join(','), 'role'),
           line('Staff announcements', cfg.channel_staff_announcements, 'channel'),
           line('Staff chat', cfg.channel_staff_chat, 'channel'),
           line('Showcase reactions', cfg.showcase_reactions, 'text'),

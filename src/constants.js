@@ -88,6 +88,25 @@ export const PREFIX = {
   SITE_CONSENT: 'site_consent',
   /** Manager on a panel button: open a ticket for a client — modal customId staff_open:type */
   STAFF_OPEN_MODAL: 'staff_open',
+  /** Anyone in the notifications channel: toggle one ping role on themselves — customId notify_role:kind */
+  NOTIFY_ROLE: 'notify_role',
+};
+
+/**
+ * Ping roles a member can pick in the notifications card (/setup notifications).
+ * kind (in the customId) -> the guild_config setting holding the role id, and how the button looks.
+ * The role id is never in the customId: the handler can only give what /setup saved.
+ */
+export const NOTIFY_ROLES = {
+  maps: { setting: 'role_notify_maps', option: 'new_maps', label: 'New maps', emoji: '🗺️', about: 'a new map lands in the shop' },
+  free: { setting: 'role_notify_free', option: 'free_builds', label: 'Free builds', emoji: '🎁', about: 'a free build is released' },
+  announcements: {
+    setting: 'role_notify_announcements',
+    option: 'announcements',
+    label: 'Announcements',
+    emoji: '📣',
+    about: 'news, sales and studio updates',
+  },
 };
 
 /** How many people a manager can put into a ticket at once (the staff_open modal). */

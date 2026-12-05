@@ -42,6 +42,7 @@ import { handleSubmitReviewModal } from '../../interactions/handlers/submitRevie
 import { handleCloseTicket } from '../../interactions/handlers/closeTicket.js';
 import { handleKeepChannel } from '../../interactions/handlers/keepChannel.js';
 import { handleStaffOpenModal } from '../../interactions/handlers/staffOpenTicket.js';
+import { handleNotifyRole } from '../../interactions/handlers/notifyRole.js';
 import {
   handleStartApplication,
   handleApplicationModal,
@@ -118,6 +119,7 @@ export function registerTicketModule(client) {
   registerCommandHandler('take', handleTakeCommand);
   registerCommandHandler('paylink', handlePaylinkCommand);
   registerHandler(PREFIX.CREATE_TICKET, handleCreateTicket);
+  registerHandler(PREFIX.NOTIFY_ROLE, handleNotifyRole);
   registerHandler(PREFIX.SELECT_TICKET_TYPE, handleSelectTicketType);
   registerHandler(PREFIX.CONFIRM_TICKET, handleConfirmTicket);
   registerHandler(PREFIX.ORDER_NEW_MODAL, handleOrderNewModalSubmit);

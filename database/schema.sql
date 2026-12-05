@@ -161,6 +161,13 @@ CREATE TABLE IF NOT EXISTS guild_config (
   role_client TEXT,
   role_notable TEXT,
   role_vip TEXT,
+  channel_info TEXT,
+  info_message_id TEXT,
+  channel_notifications TEXT,
+  notifications_message_id TEXT,
+  role_notify_maps TEXT,
+  role_notify_free TEXT,
+  role_notify_announcements TEXT,
   updated_at TEXT DEFAULT CURRENT_TIMESTAMP
 );
 

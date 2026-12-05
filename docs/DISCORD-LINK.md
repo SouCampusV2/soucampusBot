@@ -120,6 +120,11 @@ outbox, что у моста, чтобы события не терялись, �
 Канал отзывов о заказах у бота уже есть (`/setup reviews`). Отзывы о картах
 с сайта туда не ходят — вебхук со стороны сайта, как у витрины. Задача сайта.
 
+**Сделано 05.12 (бот, `dev`):** 🟡 `/setup info`, `/setup notifications`,
+кнопки `notify_role:<maps|free|announcements>` — см. `CHANGELOG.md` 05.12.
+Роли передаются опциями `/setup notifications`, ID роли в `customId` не
+кладётся. Шаги владельца — `OWNER-TASKS.md` п. 11.
+
 ## Порядок
 
 1. Сайт: `POST /api/discord/members` по контракту выше (+ тест вектора

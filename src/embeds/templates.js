@@ -33,6 +33,7 @@ import {
   MAX_REFERENCE_FILES,
   REFERENCE_MESSAGES_FIELD,
   MAX_STAFF_OPEN_CLIENTS,
+  NOTIFY_ROLES,
 } from '../constants.js';
 import { getSetting } from '../core/GuildConfig.js';
 import { estimateOrder, formatEstimate } from '../utils/pricing.js';
@@ -232,6 +233,120 @@ export function getRulesPayload(guildId) {
       )
     );
   return { components: [card], flags: MessageFlags.IsComponentsV2 };
+}
+
+/** Socials and stores from the website footer (FirstTry ContactFooter.tsx, 05.12) — keep in step
+ *  with it, never invent one. Discord itself is left out: the reader is already here. */
+const SITE_SOCIALS = [
+  { label: 'Patreon', url: 'https://www.patreon.com/c/SouCampus' },
+  { label: 'PlanetMinecraft', url: 'https://www.planetminecraft.com/member/soucampus/' },
+  { label: 'TikTok', url: 'https://www.tiktok.com/@soucampus' },
+  { label: 'Instagram', url: 'https://www.instagram.com/soucampusbuilds/' },
+  { label: 'X', url: 'https://x.com/SouCampusBuilds' },
+  { label: 'YouTube', url: 'https://www.youtube.com/@SouCampus' },
+  { label: 'Reddit', url: 'https://www.reddit.com/user/SouCampus/' },
+];
+
+const linkButton = (label, url) => new ButtonBuilder().setStyle(ButtonStyle.Link).setURL(url).setLabel(label);
+
+/** "<#id>" if the channel is set up, else a plain name — the card never links to nothing. */
+function channelRef(guildId, key, name) {
+  const id = getSetting(guildId, key);
+  return id ? `<#${id}>` : `**${name}**`;
+}
+
+/**
+ * Information card — "Welcome to SouCampus Builds": who we are, where things are on the
+ * server, how free builds open (site account → Connect Discord → Verified role), links.
+ * Posted and edited in place by /setup info. Channel links come from the other /setup values.
+ * @param {string} guildId
+ */
+export function getInfoPayload(guildId) {
+  const ch = (key, name) => channelRef(guildId, key, name);
+  const card = new ContainerBuilder()
+    .setAccentColor(brandColor(guildId))
+    .addTextDisplayComponents(
+      new TextDisplayBuilder().setContent(
+        '# 🌸 Welcome to SouCampus Builds\n' +
+          'We are a Minecraft build studio. We make **custom maps to order** — spawns, hubs, arenas, ' +
+          'RPG worlds — sell **ready-made maps** in our shop, and give away **free builds** to our community.'
+      )
+    )
+    .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Large))
+    .addTextDisplayComponents(
+      new TextDisplayBuilder().setContent(
+        '### 🧭 Around the server\n' +
+          `🎫 ${ch('channel_panel', 'tickets')} — order a build, get support or apply to join the team\n` +
+          `📜 ${ch('channel_rules', 'rules')} — read before chatting or ordering\n` +
+          `🖼️ ${ch('channel_showcase', 'portfolio')} — builds we have made for clients\n` +
+          `🛒 ${ch('channel_premade', 'premade builds')} — ready-made maps from our shop\n` +
+          `🎁 ${ch('channel_free', 'free builds')} — free maps for verified members\n` +
+          `📣 ${ch('channel_announcements', 'announcements')} — studio news\n` +
+          `🔔 ${ch('channel_notifications', 'notifications')} — pick what you want to be pinged about`
+      ),
+      new TextDisplayBuilder().setContent(
+        '### 🎁 How to unlock free builds\n' +
+          `**1.** Create an account on [soucampus.online](${SITE_URL}).\n` +
+          `**2.** Open [Settings](${SITE_URL}/settings) → **Connect Discord**.\n` +
+          '**3.** Stay on this server — you get the **Verified** role and the free builds channel opens ' +
+          '(it can take up to 15 minutes). Free maps on the site work the same way: linked and on the server.'
+      )
+    )
+    .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small))
+    .addTextDisplayComponents(new TextDisplayBuilder().setContent('-# Follow us — new builds show up there first. 🌸'))
+    .addActionRowComponents(
+      new ActionRowBuilder().addComponents(
+        linkButton('Website', SITE_URL),
+        linkButton('Marketplace', `${SITE_URL}/marketplace`),
+        ...SITE_SOCIALS.slice(0, 2).map((s) => linkButton(s.label, s.url))
+      ),
+      new ActionRowBuilder().addComponents(...SITE_SOCIALS.slice(2).map((s) => linkButton(s.label, s.url)))
+    );
+  return { components: [card], flags: MessageFlags.IsComponentsV2, allowedMentions: { parse: [] } };
+}
+
+/**
+ * The ping roles set up for this server, in NOTIFY_ROLES order: [{ kind, roleId, ...meta }].
+ * @param {string} guildId
+ */
+export function configuredNotifyRoles(guildId) {
+  return Object.entries(NOTIFY_ROLES)
+    .map(([kind, meta]) => ({ kind, roleId: getSetting(guildId, meta.setting), ...meta }))
+    .filter((r) => r.roleId);
+}
+
+/**
+ * Notifications card — "Pick what you want to hear about": one toggle button per ping role
+ * set up with /setup notifications. Pressing gives the role, pressing again takes it off.
+ * @param {string} guildId
+ */
+export function getNotificationsPayload(guildId) {
+  const roles = configuredNotifyRoles(guildId);
+  const card = new ContainerBuilder()
+    .setAccentColor(brandColor(guildId))
+    .addTextDisplayComponents(
+      new TextDisplayBuilder().setContent(
+        '# 🔔 Pick what you want to hear about\n' +
+          'Press a button to get pinged when something new comes out. Press it again to stop.'
+      )
+    )
+    .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small))
+    .addTextDisplayComponents(
+      new TextDisplayBuilder().setContent(roles.map((r) => `${r.emoji} <@&${r.roleId}> — ${r.about}`).join('\n'))
+    )
+    .addActionRowComponents(
+      new ActionRowBuilder().addComponents(
+        ...roles.map((r) =>
+          new ButtonBuilder()
+            .setCustomId(`${PREFIX.NOTIFY_ROLE}:${r.kind}`)
+            .setLabel(r.label)
+            .setEmoji(r.emoji)
+            .setStyle(ButtonStyle.Secondary)
+        )
+      )
+    )
+    .addTextDisplayComponents(new TextDisplayBuilder().setContent('-# Only you see the answer. You can change it any time.'));
+  return { components: [card], flags: MessageFlags.IsComponentsV2, allowedMentions: { parse: [] } };
 }
 
 // --- Components V2 building blocks (ticket cards) ---

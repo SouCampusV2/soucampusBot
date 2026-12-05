@@ -73,6 +73,16 @@
    один токен — один процесс, иначе каждое нажатие выполнится дважды
    (`docs/DEPLOY.md`).
 
+11. **Карточки information и notifications** (код 05.12, на VPS — после
+    деплоя; план — `docs/DISCORD-LINK.md`, Задача 2):
+   - создать каналы `information` и `notifications` (только чтение для
+     @everyone, бот пишет) и три роли: New maps, Free builds, Announcements
+     (роль бота — выше них, иначе кнопки ответят «could not change»);
+   - сначала `/setup notifications channel:#notifications new_maps:@…
+     free_builds:@… announcements:@…`, потом `/setup info channel:#information`
+     — карточка info ссылается на канал notifications, поэтому второй;
+   - поменяли канал/роль позже — та же команда ещё раз, пост правится на месте.
+
 ## 🟢 Закрытые
 
 - 2026-10-27 — **Чистка тестовых каналов**: удалено 20 (`order-/quote-soucampus`,

@@ -130,7 +130,8 @@ Minecraft-постройки: тикет → форма заказа → кво�
 6. **Публикация с сайта живьём** (4 канала), **мост фазы 4 А** на VPS
    (`OWNER-TASKS.md` п. 8), `/setup links` на `/terms/discord`.
 7. Пост #portfolio со скидками 5% / 15% — PATCH; анонс
-   `docs/announcements/2026-10-27-whats-new.md` — 🔴 не опубликован.
+   `docs/announcements/2026-12-06-shop-free-builds.md` (заменил черновик 27.10) — 🔴 ждёт
+   каналы information/notifications и «ок» владельца.
 
 ## 🔴 Что нужно от владельца (не код)
 

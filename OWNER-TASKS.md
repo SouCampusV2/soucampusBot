@@ -86,12 +86,13 @@
      Verified видят); скриншоты — сайт сам постит в `🌸free-builds`;
    - поменяли канал/роль позже — `/setup notifications` / `/setup info` ещё
      раз, пост правится на месте. Роль New maps не создана — кнопки нет.
-12. **Анонс** `docs/announcements/2026-12-06-shop-free-builds.md` — ответить:
-    @everyone да/нет; скидка Client «5% на следующий» в боте против «5% на
-    первый» в анонсе; оставить ли «Selling them comes later». Потом Claude
-    публикует ботом.
+12. **Сайт** — две сессии по промптам (07.12):
+    `docs/site-prompts/2026-12-07-admin-save.md` и
+    `docs/site-prompts/2026-12-07-product-templates.md`.
 
 ## 🟢 Закрытые
+
+- 2026-12-07 — **Анонс** опубликован ботом (@everyone), скидки сведены.
 
 - 2026-10-27 — **Чистка тестовых каналов**: удалено 20 (`order-/quote-soucampus`,
   `discussion-…`, 5 `ticket-*` старого Python-бота — по подтверждению). Тикеты

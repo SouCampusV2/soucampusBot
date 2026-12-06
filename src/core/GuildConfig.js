@@ -58,6 +58,7 @@ export const SETTINGS = {
   role_notify_portfolio: { column: 'role_notify_portfolio', env: null },
   role_notify_announcements: { column: 'role_notify_announcements', env: null },
   role_verified: { column: 'role_verified', env: 'VERIFIED_ROLE_ID' },
+  channel_free_files: { column: 'channel_free_files', env: null },
 };
 
 /** In-memory cache: guildId -> config row. Invalidated on write. */

@@ -106,3 +106,52 @@ test('premade and free posts get reactions too; announcements do not', async () 
   await reactToShowcasePost(wrongChannel.message);
   assert.deepEqual(wrongChannel.reacted, [], 'a webhook counts only in its own channel');
 });
+
+function sitePost(guildId, channelId, webhookId) {
+  const replies = [];
+  return {
+    replies,
+    message: { guildId, channelId, webhookId, react: async () => {}, reply: async (p) => replies.push(p) },
+  };
+}
+
+test('a free build from the site pings Free builds and New maps subscribers, only those roles', async () => {
+  const g = 'g-ping-free';
+  setSetting(g, 'channel_free', 'free-ch');
+  setSetting(g, 'free_webhook_id', 'free-hook');
+  setSetting(g, 'role_notify_free', 'r-free');
+  setSetting(g, 'role_notify_maps', 'r-maps');
+  setSetting(g, 'role_notify_portfolio', 'r-portfolio');
+  const post = sitePost(g, 'free-ch', 'free-hook');
+  await reactToShowcasePost(post.message);
+  assert.equal(post.replies.length, 1);
+  assert.equal(post.replies[0].content, '🔔 <@&r-free> <@&r-maps>');
+  assert.deepEqual(post.replies[0].allowedMentions, { roles: ['r-free', 'r-maps'], repliedUser: false });
+});
+
+test('announcements from the site ping too (no reactions there); a kind without a role is silent', async () => {
+  const g = 'g-ping-ann';
+  setSetting(g, 'channel_announcements', 'ann-ch');
+  setSetting(g, 'announce_webhook_id', 'ann-hook');
+  setSetting(g, 'channel_premade', 'pre-ch');
+  setSetting(g, 'premade_webhook_id', 'pre-hook');
+  setSetting(g, 'role_notify_announcements', 'r-ann');
+  const ann = sitePost(g, 'ann-ch', 'ann-hook');
+  await reactToShowcasePost(ann.message);
+  assert.equal(ann.replies[0].content, '🔔 <@&r-ann>');
+  const premade = sitePost(g, 'pre-ch', 'pre-hook');
+  await reactToShowcasePost(premade.message);
+  assert.equal(premade.replies.length, 0, 'no premade or maps role set up');
+});
+
+test('no ping under a stranger webhook or a person in the same channel', async () => {
+  const g = 'g-ping-stranger';
+  setSetting(g, 'channel_free', 'free-ch');
+  setSetting(g, 'free_webhook_id', 'free-hook');
+  setSetting(g, 'role_notify_free', 'r-free');
+  const stranger = sitePost(g, 'free-ch', 'other-hook');
+  const person = sitePost(g, 'free-ch', null);
+  await reactToShowcasePost(stranger.message);
+  await reactToShowcasePost(person.message);
+  assert.equal(stranger.replies.length + person.replies.length, 0);
+});

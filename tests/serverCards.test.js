@@ -35,11 +35,13 @@ test('the information card links set-up channels, explains free builds and uses 
   const g = 'g-info-card';
   setSetting(g, 'brand_color', '#F97316');
   setSetting(g, 'channel_free', '555');
+  setSetting(g, 'channel_free_files', '666');
   const payload = getInfoPayload(g);
   assert.equal(payload.flags, MessageFlags.IsComponentsV2);
   assert.deepEqual(payload.allowedMentions, { parse: [] });
   const text = json(payload);
   assert.match(text, /<#555>/, 'a set-up channel is a link');
+  assert.match(text, /<#666> opens/, 'step 3 points at the files channel');
   assert.match(text, /\*\*rules\*\*/, 'an unset channel is plain text, not a dead link');
   assert.match(text, /Connect Discord/);
   assert.match(text, /Verified/);

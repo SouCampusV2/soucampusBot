@@ -171,6 +171,7 @@ CREATE TABLE IF NOT EXISTS guild_config (
   role_verified TEXT,
   role_notify_premade TEXT,
   role_notify_portfolio TEXT,
+  channel_free_files TEXT,
   updated_at TEXT DEFAULT CURRENT_TIMESTAMP
 );
 

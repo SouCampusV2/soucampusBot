@@ -280,7 +280,8 @@ export function getInfoPayload(guildId) {
           `📜 ${ch('channel_rules', 'rules')} — read before chatting or ordering\n` +
           `🖼️ ${ch('channel_showcase', 'portfolio')} — builds we have made for clients\n` +
           `🛒 ${ch('channel_premade', 'premade builds')} — ready-made maps from our shop\n` +
-          `🎁 ${ch('channel_free', 'free builds')} — free maps for verified members\n` +
+          `🎁 ${ch('channel_free', 'free builds')} — our free maps: screenshots, open to everyone\n` +
+          `📦 ${ch('channel_free_files', 'free builds files')} — the downloads, for verified members\n` +
           `📣 ${ch('channel_announcements', 'announcements')} — studio news\n` +
           `🔔 ${ch('channel_notifications', 'notifications')} — pick what you want to be pinged about`
       ),
@@ -288,7 +289,7 @@ export function getInfoPayload(guildId) {
         '### 🎁 How to unlock free builds\n' +
           `**1.** Create an account on [soucampus.online](${SITE_URL}).\n` +
           `**2.** Open [Settings](${SITE_URL}/settings) → **Connect Discord**.\n` +
-          '**3.** Stay on this server — you get the **Verified** role and the free builds channel opens ' +
+          `**3.** Stay on this server — you get the **Verified** role and ${ch('channel_free_files', 'the files channel')} opens ` +
           '(it can take a couple of minutes). Free maps on the site work the same way: linked and on the server.'
       )
     )

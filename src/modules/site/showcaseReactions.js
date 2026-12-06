@@ -5,12 +5,14 @@
  *
  * Needs the GuildMessages intent (non-privileged) to see the new message. Only messages whose
  * webhookId is one /setup site_channel created (in its own channel) are touched — not people,
- * not other bots, not announcements.
+ * not other bots, not announcements. Under every site post (announcements too) the bot also
+ * pings the roles members picked in the notifications card (pingSubscribers).
  */
 
 import { getSetting } from '../../core/GuildConfig.js';
 import { logger } from '../../utils/logger.js';
 import { SITE_CHANNELS } from './showcaseWebhook.js';
+import { NOTIFY_ROLES } from '../../constants.js';
 
 const MAX_REACTIONS = 10;
 /** Server emoji <:name:id> / animated <a:name:id>. */
@@ -36,17 +38,38 @@ export function parseReactionList(text) {
  */
 export async function reactToShowcasePost(message) {
   if (!message.guildId || !message.webhookId) return;
-  const ours = Object.values(SITE_CHANNELS).some(
-    (meta) =>
-      meta.reactions &&
-      message.channelId === getSetting(message.guildId, meta.channelKey) &&
-      message.webhookId === getSetting(message.guildId, meta.webhookKey)
+  const meta = Object.values(SITE_CHANNELS).find(
+    (m) =>
+      message.channelId === getSetting(message.guildId, m.channelKey) &&
+      message.webhookId === getSetting(message.guildId, m.webhookKey)
   );
-  if (!ours) return;
+  if (!meta) return;
+  await pingSubscribers(message, meta);
+  if (!meta.reactions) return;
   const emojis = parseReactionList(getSetting(message.guildId, 'showcase_reactions') ?? '') ?? [];
   for (const emoji of emojis) {
     await message.react(emoji).catch((err) => logger.warn('Showcase reaction failed', { emoji, error: err.message }));
   }
+}
+
+/**
+ * A webhook cannot be trusted to ping roles (it does not know our role ids, and roles are not
+ * mentionable for everyone), so the bot replies under the site's post with the roles of the
+ * people who asked for these pings in the notifications card. The bot may ping any role.
+ * @param {import('discord.js').Message} message
+ * @param {{ notify?: string[] }} meta
+ */
+async function pingSubscribers(message, meta) {
+  const roleIds = [
+    ...new Set((meta.notify ?? []).map((kind) => getSetting(message.guildId, NOTIFY_ROLES[kind].setting)).filter(Boolean)),
+  ];
+  if (!roleIds.length || typeof message.reply !== 'function') return;
+  await message
+    .reply({
+      content: `🔔 ${roleIds.map((id) => `<@&${id}>`).join(' ')}`,
+      allowedMentions: { roles: roleIds, repliedUser: false },
+    })
+    .catch((err) => logger.warn('Showcase ping failed', { error: err.message }));
 }
 
 /**

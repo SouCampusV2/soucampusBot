@@ -20,7 +20,8 @@ export const ANNOUNCE_WEBHOOK_NAME = 'SouCampus Announcements';
  * Every channel the site posts to: webhook name, where the bot remembers channel and webhook,
  * and the site's environment variable for the link. One webhook per kind, so a new link for
  * one channel never breaks the others. `reactions` — the bot adds /setup showcase_reactions
- * under these posts.
+ * under these posts. `notify` — NOTIFY_ROLES kinds the bot pings in a reply under each post
+ * (members pick them in the notifications card); a kind without a role set up is skipped.
  */
 export const SITE_CHANNELS = {
   portfolio: {
@@ -30,6 +31,7 @@ export const SITE_CHANNELS = {
     webhookKey: 'showcase_webhook_id',
     env: 'DISCORD_SHOWCASE_WEBHOOK_URL',
     reactions: true,
+    notify: ['portfolio'],
   },
   premade: {
     label: 'premade builds',
@@ -38,6 +40,7 @@ export const SITE_CHANNELS = {
     webhookKey: 'premade_webhook_id',
     env: 'DISCORD_PREMADE_WEBHOOK_URL',
     reactions: true,
+    notify: ['premade', 'maps'],
   },
   free: {
     label: 'free builds',
@@ -46,6 +49,7 @@ export const SITE_CHANNELS = {
     webhookKey: 'free_webhook_id',
     env: 'DISCORD_FREE_WEBHOOK_URL',
     reactions: true,
+    notify: ['free', 'maps'],
   },
   announcements: {
     label: 'announcements',
@@ -54,6 +58,7 @@ export const SITE_CHANNELS = {
     webhookKey: 'announce_webhook_id',
     env: 'DISCORD_ANNOUNCE_WEBHOOK_URL',
     reactions: false,
+    notify: ['announcements'],
   },
 };
 

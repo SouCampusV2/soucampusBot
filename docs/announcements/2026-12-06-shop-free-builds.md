@@ -54,8 +54,9 @@ Hey everyone! 👋 Whether you've been here since day one or just joined this we
 
 ## 💸 Discounts
 > **First order through a ticket: 5% off**
+> **First order over 250×250: another €25 off**
 > **Invite 5 friends who join and stay** on the server, then tell staff in a ticket: **another 10% off**
-> They stack: up to **15% off** your first order
+> They all stack on your first order: up to **15% + €25 off**
 
 Thanks for being here. This server is where everything happens first. ❤️
 ```

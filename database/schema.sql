@@ -115,6 +115,16 @@ CREATE TABLE IF NOT EXISTS ticket_members (
 
 -- One row per client per paid order: what client tiers (Client / Notable / VIP) count.
 -- Written when a manager confirms payment; amount is the accepted quote's number.
+-- Ping roles a member had when leaving, given back on rejoin (RejoinRoles.js). Client tiers are
+-- not stored here: they are recomputed from client_payments.
+CREATE TABLE IF NOT EXISTS rejoin_roles (
+  guild_id TEXT NOT NULL,
+  user_id TEXT NOT NULL,
+  role_ids TEXT NOT NULL,
+  left_at INTEGER NOT NULL,
+  PRIMARY KEY (guild_id, user_id)
+);
+
 CREATE TABLE IF NOT EXISTS client_payments (
   guild_id TEXT,
   user_id TEXT NOT NULL,

@@ -59,6 +59,7 @@ import { attachTranscripts } from './Transcript.js';
 import { handleSiteConsent } from '../site/consent.js';
 import { attachShowcaseReactions } from '../site/showcaseReactions.js';
 import { attachMemberSync } from '../site/MemberSync.js';
+import { attachRejoinRoles } from '../members/RejoinRoles.js';
 import { ensurePanel } from '../../utils/panel.js';
 import { PREFIX } from '../../constants.js';
 import { recoverPendingQuoteChannels, handleSubmitOrder } from './flows/OrderFlow.js';
@@ -166,6 +167,7 @@ export function registerTicketModule(client) {
   attachQuoteChannelLock(client);
   attachShowcaseReactions(client);
   attachMemberSync(client);
+  attachRejoinRoles(client);
 
   client.once(Events.ClientReady, async () => {
     postLegacyPanel(client);

@@ -125,6 +125,17 @@ CREATE TABLE IF NOT EXISTS rejoin_roles (
   PRIMARY KEY (guild_id, user_id)
 );
 
+-- Client tier given by hand (DM clients from before the bot): a floor under the tier computed from
+-- client_payments (ClientTiers.manualTier). tier = client | notable | vip.
+CREATE TABLE IF NOT EXISTS client_tier_floor (
+  guild_id TEXT NOT NULL,
+  user_id TEXT NOT NULL,
+  tier TEXT NOT NULL,
+  note TEXT,
+  set_at INTEGER NOT NULL,
+  PRIMARY KEY (guild_id, user_id)
+);
+
 CREATE TABLE IF NOT EXISTS client_payments (
   guild_id TEXT,
   user_id TEXT NOT NULL,

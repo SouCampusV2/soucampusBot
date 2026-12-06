@@ -4,6 +4,7 @@ import { setSetting } from './helpers/db.js';
 import { fakeGuild, fakeMember, fakeRole } from './helpers/fakes.js';
 import { rememberRoles, restoreRoles } from '../src/modules/members/RejoinRoles.js';
 import { get, run } from '../src/core/Database.js';
+import { setManualTier, applyTierRole, higherTier, TIERS } from '../src/modules/clients/ClientTiers.js';
 
 function server(id) {
   const roles = {
@@ -74,4 +75,45 @@ test('a role Discord refuses is skipped, the others still come back', async () =
   };
   const given = await restoreRoles(after);
   assert.deepEqual(given, [roles.news.id]);
+});
+
+// --- Hand-given tiers (DM clients from before the bot) ---
+
+function tierServer(id) {
+  const roles = { client: fakeRole('Client', `${id}-c`), notable: fakeRole('Notable', `${id}-n`), vip: fakeRole('VIP', `${id}-v`) };
+  const guild = fakeGuild({ id, roles: Object.values(roles) });
+  setSetting(id, 'role_client', roles.client.id);
+  setSetting(id, 'role_notable', roles.notable.id);
+  setSetting(id, 'role_vip', roles.vip.id);
+  return { guild, roles };
+}
+
+test('a hand-given VIP keeps VIP after their first paid ticket (no downgrade to Client)', async () => {
+  const { guild, roles } = tierServer('g-floor-vip');
+  setManualTier(guild.id, 'u-ghost', 'vip', 'DM client');
+  const ghost = fakeMember(guild, { id: 'u-ghost', roles: [roles.vip] });
+  run('INSERT INTO client_payments (guild_id, user_id, ticket_id, amount) VALUES (?, ?, ?, ?)', [guild.id, 'u-ghost', 't-g', 300]);
+  await applyTierRole(ghost);
+  assert.ok(ghost.roles.cache.has(roles.vip.id));
+  assert.ok(!ghost.roles.cache.has(roles.client.id));
+});
+
+test('a hand-given tier comes back on rejoin, with no payments at all', async () => {
+  const { guild, roles } = tierServer('g-floor-rejoin');
+  setManualTier(guild.id, 'u-sam', 'client');
+  setManualTier(guild.id, 'u-damian', 'notable');
+  const sam = fakeMember(guild, { id: 'u-sam' });
+  const damian = fakeMember(guild, { id: 'u-damian' });
+  await restoreRoles(sam);
+  await restoreRoles(damian);
+  assert.ok(sam.roles.cache.has(roles.client.id));
+  assert.ok(damian.roles.cache.has(roles.notable.id));
+});
+
+test('payments that reach higher than the hand-given tier win', () => {
+  const [vip, notable, client] = TIERS;
+  assert.equal(higherTier(client, notable), notable);
+  assert.equal(higherTier(vip, client), vip);
+  assert.equal(higherTier(null, notable), notable);
+  assert.equal(higherTier(null, null), null);
 });

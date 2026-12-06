@@ -65,6 +65,34 @@ export function tierFor({ orders, total }) {
   return TIERS.find((t) => orders >= t.orders && total >= t.total) ?? null;
 }
 
+/**
+ * A tier the owner gave by hand — clients from before the bot, who ordered in DMs (owner, 07.12:
+ * Ghost and Erik are VIP, Damian and Sappyo Notable, with no paid tickets). It is a floor: the
+ * member keeps at least this tier, so their first paid ticket can't "downgrade" a VIP to Client,
+ * and rejoining gives it back. Payments are not invented for it — revenue stats stay true.
+ * @returns {object | null} a TIERS entry
+ */
+export function manualTier(guildId, userId) {
+  const row = get('SELECT tier FROM client_tier_floor WHERE guild_id = ? AND user_id = ?', [guildId, userId]);
+  return TIERS.find((t) => t.key === row?.tier) ?? null;
+}
+
+/** Record (or replace) a hand-given tier. @param {'client'|'notable'|'vip'} tierKey */
+export function setManualTier(guildId, userId, tierKey, note = null) {
+  if (!TIERS.some((t) => t.key === tierKey)) throw new Error(`Unknown tier: ${tierKey}`);
+  run(
+    `INSERT INTO client_tier_floor (guild_id, user_id, tier, note, set_at) VALUES (?, ?, ?, ?, ?)
+     ON CONFLICT(guild_id, user_id) DO UPDATE SET tier = excluded.tier, note = excluded.note, set_at = excluded.set_at`,
+    [guildId, userId, tierKey, note, Date.now()]
+  );
+}
+
+/** The higher of two tiers (TIERS is highest first); either may be null. */
+export function higherTier(a, b) {
+  if (!a || !b) return a ?? b ?? null;
+  return TIERS.indexOf(a) <= TIERS.indexOf(b) ? a : b;
+}
+
 /** People a manager added to a ticket with /invite. */
 export function addTicketMember(ticketId, userId, addedBy) {
   run('INSERT OR IGNORE INTO ticket_members (ticket_id, user_id, added_by) VALUES (?, ?, ?)', [ticketId, userId, addedBy]);
@@ -110,7 +138,7 @@ export async function applyTierRole(member) {
   const guildId = member.guild.id;
   const configured = TIERS.filter((t) => getSetting(guildId, t.setting));
   if (!configured.length) return null;
-  const tier = tierFor(clientStats(guildId, member.id));
+  const tier = higherTier(tierFor(clientStats(guildId, member.id)), manualTier(guildId, member.id));
   const target = tier && configured.find((t) => TIERS.indexOf(t) >= TIERS.indexOf(tier));
   const targetRoleId = target ? getSetting(guildId, target.setting) : null;
   for (const t of configured) {

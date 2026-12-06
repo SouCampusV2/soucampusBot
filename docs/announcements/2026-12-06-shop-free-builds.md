@@ -14,17 +14,19 @@
 Перед публикацией:
 - ✅ 07.12: каналы созданы, ID подставлены (information `1579258234798342236`,
   notifications `1579258236895371334`, free-builds-files `1579258233804300339`);
-- решение владельца: пинговать ли @everyone;
-- скидки — решение владельца 06.12: 5% на первый заказ через тикет + ещё 10%
-  за 5 приглашённых, которые остались (было 15% в черновике 27.10);
-  складываются до 15%. ⚠️ Бот после оплаты объявляет роли Client «5% на
-  следующий заказ» (`ClientTiers.js`) — это другая скидка; сверить, нужна ли.
+- решения владельца 07.12: **@everyone — да**; про креаторов и продажи —
+  **не писать** (раздел «For builders» убран);
+- скидки — 5% на первый заказ через тикет + ещё 10% за 5 приглашённых,
+  которые остались, до 15% (06.12). «5% на следующий заказ» у роли Client
+  **убрано из бота** 07.12 — скидка только на первый; закреп #portfolio
+  поправлен на 10%.
 
 Статус: 🔴 не опубликован.
 
 ---
 
 ```
+@everyone
 # SouCampus Builds — what's new 🌸
 
 Hey everyone! 👋 Whether you've been here since day one or just joined this week, I'm really glad to see you all here. This server started as a small corner for my builds, and it's turning into a real community of server owners and builders. Thank you for that! A lot has happened behind the scenes, so here's the full update.
@@ -44,9 +46,6 @@ Hey everyone! 👋 Whether you've been here since day one or just joined this we
 ## 🔔 Pick your pings
 > In <#1579258236895371334> press a button to get pinged about premade builds, free builds, portfolio or announcements. Press it again to stop.
 > New here? <#1579258234798342236> has every link in one place.
-
-## 🎨 For builders
-> You can already publish your own free maps on soucampus.online. Selling them comes later.
 
 ## 🧱 Custom builds
 > Still the heart of it: open a ticket in <#1232357370630508675>, fill a short form and get a price guide right away (about **€1.5 per block of map side**).

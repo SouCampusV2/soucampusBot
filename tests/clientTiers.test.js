@@ -60,7 +60,7 @@ test('reaching Notable swaps the Client role for the Notable one', async () => {
   const card = s.clientChannel.sent.at(-1).embeds[0].toJSON();
   assert.match(card.title, /Notable Client/);
   assert.ok(card.description.includes(`<@&${s.roles.notable.id}>`), 'card shows the role');
-  assert.doesNotMatch(card.description, /5% off/, 'the discount is for the Client tier');
+  assert.doesNotMatch(card.description, /% off/, 'no tier card promises a discount');
 });
 
 test('/paylink: only managers; posts a Pay link button in the client channel', async () => {
@@ -108,13 +108,15 @@ test('/paylink: the payer option mentions the payer and counts them as a client'
   assert.ok(s.payer.roles.cache.has(s.roles.client.id), 'payer counted as a client');
 });
 
-test('first paid order: congratulations card with the role and 5% off the next order', async () => {
+// Owner's decision 07.12: the 5% is for the FIRST order through a ticket (announcement), so the
+// card after paying promises no discount on the next one.
+test('first paid order: congratulations card with the role, no next-order discount', async () => {
   const s = setup('g-tier-card');
   await updateClientTiers(s.discord, s.ticketId);
   const card = s.clientChannel.sent.find((m) => m.embeds?.length).embeds[0].toJSON();
   assert.match(card.title, /Client/);
   assert.ok(card.description.includes(`<@&${s.roles.client.id}>`));
-  assert.match(card.description, /5% off your next order/);
+  assert.doesNotMatch(card.description, /% off/);
 });
 
 test('no tier roles configured: order still counted, staff warned in the quote channel', async () => {

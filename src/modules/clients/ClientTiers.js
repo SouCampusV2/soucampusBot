@@ -23,7 +23,8 @@ import { logger } from '../../utils/logger.js';
 export const TIERS = [
   { key: 'vip', label: 'VIP Client', setting: 'role_vip', orders: 10, total: 1000, perk: null },
   { key: 'notable', label: 'Notable Client', setting: 'role_notable', orders: 5, total: 500, perk: null },
-  { key: 'client', label: 'Client', setting: 'role_client', orders: 1, total: 0, perk: '🎁 **5% off your next order**: just mention it when you open your next ticket.' },
+  // No perk line: the 5% is for the first order through a ticket, not the next one (owner, 07.12).
+  { key: 'client', label: 'Client', setting: 'role_client', orders: 1, total: 0, perk: null },
 ];
 
 /**

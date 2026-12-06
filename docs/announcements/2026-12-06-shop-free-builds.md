@@ -12,8 +12,8 @@
 цена-ориентир €1.5 за блок стороны — `SPEC.md`.
 
 Перед публикацией:
-- создать #🌸information и #🌸notifications и подставить их ID вместо
-  `<#INFO>` и `<#NOTIFY>`;
+- ✅ 07.12: каналы созданы, ID подставлены (information `1579258234798342236`,
+  notifications `1579258236895371334`, free-builds-files `1579258233804300339`);
 - решение владельца: пинговать ли @everyone;
 - скидки — решение владельца 06.12: 5% на первый заказ через тикет + ещё 10%
   за 5 приглашённых, которые остались (было 15% в черновике 27.10);
@@ -34,15 +34,16 @@ Hey everyone! 👋 Whether you've been here since day one or just joined this we
 > The first one, **Hollow Wharf**, is already there, and your download link also arrives by email.
 
 ## 🎁 Free builds are for members now
-> Free maps on the site and <#1564335920310657105> here are for people who are **on this server** and have **linked Discord** to their site account:
+> Every free map shows up in <#1564335920310657105> with screenshots, open to everyone.
+> The downloads, on the site and in <#1579258233804300339> here, are for people who are **on this server** and have **linked Discord** to their site account:
 > **1.** Create an account on soucampus.online
 > **2.** Settings → **Connect Discord**
-> **3.** Stay on the server: within a couple of minutes the bot gives you **Verified** and the free builds channel opens
-> Leave the server, and free access closes on both sides.
+> **3.** Stay on the server: within a couple of minutes the bot gives you **Verified** and the files channel opens
+> Leave the server, and free downloads close on both sides.
 
 ## 🔔 Pick your pings
-> In <#NOTIFY> press a button to get pinged about new maps, premade builds, free builds, portfolio or announcements. Press it again to stop.
-> New here? <#INFO> has every link in one place.
+> In <#1579258236895371334> press a button to get pinged about premade builds, free builds, portfolio or announcements. Press it again to stop.
+> New here? <#1579258234798342236> has every link in one place.
 
 ## 🎨 For builders
 > You can already publish your own free maps on soucampus.online. Selling them comes later.

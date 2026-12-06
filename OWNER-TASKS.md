@@ -79,17 +79,17 @@
    один токен — один процесс, иначе каждое нажатие выполнится дважды
    (`docs/DEPLOY.md`).
 
-11. **Карточки information и notifications** (код 05.12, на VPS — после
-    деплоя; план — `docs/DISCORD-LINK.md`, Задача 2):
-   - создать каналы `information` и `notifications` (только чтение для
-     @everyone, бот пишет) и три роли: New maps, Free builds, Announcements
-     (роль бота — выше них, иначе кнопки ответят «could not change»);
-   - роли: New maps, Premade builds, Free builds, Portfolio, Announcements
-     (любые из пяти — кнопка только у заданных);
-   - сначала `/setup notifications channel:#notifications new_maps:@…
-     premade_builds:@… free_builds:@… portfolio:@… announcements:@…`, потом `/setup info channel:#information`
-     — карточка info ссылается на канал notifications, поэтому второй;
-   - поменяли канал/роль позже — та же команда ещё раз, пост правится на месте.
+11. **Карточки information и notifications** — ✅ 07.12 каналы, права и обе
+    карточки сделал Claude (CHANGELOG 07.12). Осталось владельцу:
+   - понажимать кнопки в `🌸notifications` (роль выдаётся / снимается);
+   - файлы бесплатных карт выкладывать в `🌸free-builds-files` (только
+     Verified видят); скриншоты — сайт сам постит в `🌸free-builds`;
+   - поменяли канал/роль позже — `/setup notifications` / `/setup info` ещё
+     раз, пост правится на месте. Роль New maps не создана — кнопки нет.
+12. **Анонс** `docs/announcements/2026-12-06-shop-free-builds.md` — ответить:
+    @everyone да/нет; скидка Client «5% на следующий» в боте против «5% на
+    первый» в анонсе; оставить ли «Selling them comes later». Потом Claude
+    публикует ботом.
 
 ## 🟢 Закрытые
 

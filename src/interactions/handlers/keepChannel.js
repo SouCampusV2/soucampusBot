@@ -21,7 +21,7 @@ export async function handleKeepChannel(interaction, parts) {
   }
   setChannelDeleteAt(ticketId, null);
   await interaction.update({
-    content: `🔒 Ticket closed. Kept archived by <@${interaction.user.id}> — this channel will not be deleted.`,
+    content: `🔒 Ticket closed. Kept archived by <@${interaction.user.id}> — this channel will not be deleted. \`/reopen\` brings it back.`,
     components: [],
   });
   logger.info('Closed ticket kept archived', { ticketId, by: interaction.user.id });

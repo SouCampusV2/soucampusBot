@@ -95,6 +95,42 @@ export function transitionTicket(ticketId, to, extra = {}) {
   return false;
 }
 
+/**
+ * The stage a closed ticket goes back to — derived from what it had reached, the same way as
+ * backfillStatus: completed → paid → assigned → open (has a quote channel) → form.
+ * @param {object} ticket - a tickets row
+ * @returns {string}
+ */
+export function reopenedStatus(ticket) {
+  if (ticket.type !== 'order') return STATUS.OPEN;
+  if (ticket.completed) return STATUS.COMPLETED;
+  if (ticket.payment_confirmed) return STATUS.PAID;
+  if (ticket.assigned_freelancer_id) return STATUS.ASSIGNED;
+  if (ticket.freelancer_channel_id) return STATUS.OPEN;
+  return STATUS.FORM;
+}
+
+/**
+ * Reopen a closed ticket (/reopen): back to the stage it had reached, deletion cancelled.
+ * Not a TRANSITIONS row on purpose: "closed → assigned" there would let a quote be accepted on a
+ * closed order. One conditional UPDATE, so two /reopen at once reopen once.
+ * @param {string} ticketId
+ * @returns {string | null} the status it went back to, or null if it was not closed
+ */
+export function reopenTicket(ticketId) {
+  const ticket = get('SELECT * FROM tickets WHERE id = ?', [ticketId]);
+  if (!ticket || ticket.status !== STATUS.CLOSED) return null;
+  const to = reopenedStatus(ticket);
+  const { changes } = run(
+    `UPDATE tickets SET status = ?, channel_delete_at = NULL WHERE id = ? AND status = '${STATUS.CLOSED}'`,
+    [to, ticketId]
+  );
+  if (changes !== 1) return null;
+  logger.info('Ticket reopened', { ticketId, to });
+  ticketEvents.emit('status', { ticketId, type: ticket.type, guildId: ticket.guild_id, from: STATUS.CLOSED, to });
+  return to;
+}
+
 /** Stages in which the CLIENT may close their own ticket. Managers may close at any stage. */
 const CLIENT_CLOSABLE = {
   // Before a freelancer is picked = cancelling; after completion = done. In between a freelancer

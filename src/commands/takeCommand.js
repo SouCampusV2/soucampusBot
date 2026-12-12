@@ -2,7 +2,9 @@
  * Slash command /take — a manager takes an order themselves (or gives it to a builder) without
  * waiting for quotes. Used while the team has no builders yet.
  *
- * Run in the order's ticket channel or its quote channel. It does what Accept on a quote does:
+ * Run in the order's ticket channel or its quote channel. On an order the client has not submitted
+ * yet (half-filled form), it submits it first — the manager takes it over (owner, 12.12).
+ * It does what Accept on a quote does:
  * an accepted proposal, the ticket open → assigned, the builder let into the client channel,
  * and the "Confirm Payment Received" button in the quote channel.
  *
@@ -11,9 +13,10 @@
  */
 
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags, SlashCommandBuilder } from 'discord.js';
-import { getTicketByChannelId } from '../modules/tickets/TicketRepository.js';
+import { getTicketByChannelId, getTicketById } from '../modules/tickets/TicketRepository.js';
 import { createProposal, acceptProposal } from '../modules/proposals/ProposalRepository.js';
-import { STATUS } from '../modules/tickets/TicketStatus.js';
+import { STATUS, transitionTicket } from '../modules/tickets/TicketStatus.js';
+import { createQuoteChannelForTicket } from '../modules/tickets/flows/OrderFlow.js';
 import { isManagerOrAdmin } from '../utils/permissions.js';
 import { quoteEmbed, confirmPaymentButtonRow } from '../embeds/templates.js';
 import { addTicketMember } from '../modules/clients/ClientTiers.js';
@@ -88,10 +91,10 @@ export async function handleTakeCommand(interaction) {
     await interaction.reply(ephemeral('Run this in an order\'s ticket channel or its quote channel.'));
     return;
   }
-  if (ticket.status !== STATUS.OPEN) {
+  if (![STATUS.OPEN, STATUS.FORM].includes(ticket.status)) {
     const why = [STATUS.ASSIGNED, STATUS.PAID, STATUS.COMPLETED].includes(ticket.status)
-      ? 'This order already has a builder.'
-      : 'This order is not submitted yet — the client has to press Submit order first.';
+      ? 'This order already has a builder. To post an invoice, use /paylink.'
+      : 'This order is closed. Run /reopen here first.';
     await interaction.reply(ephemeral(why));
     return;
   }
@@ -110,6 +113,13 @@ export async function handleTakeCommand(interaction) {
   }
   const paymentAmount = interaction.options.getString('payment_amount')?.trim() || price;
 
+  // Not submitted yet: submit it for the client, missing answers and all — the manager takes over.
+  const fromForm = ticket.status === STATUS.FORM;
+  if (fromForm && !transitionTicket(ticket.id, STATUS.OPEN)) {
+    await interaction.reply(ephemeral('The order changed a moment ago — run /take again.'));
+    return;
+  }
+
   const { id: proposalId } = createProposal({ ticketId: ticket.id, freelancerId: builder.id, price, deadline, message });
   // The transition decides: if someone accepted a quote a moment ago, nothing is assigned.
   if (!acceptProposal(proposalId, ticket.id, builder.id)) {
@@ -120,6 +130,8 @@ export async function handleTakeCommand(interaction) {
   await interaction.reply(ephemeral(`✅ <@${builder.id}> is now the builder of order #${ticket.number ?? ''}.`));
 
   try {
+    // The quote channel holds the Confirm Payment button; a form-stage order has none yet.
+    if (fromForm) await createQuoteChannelForTicket(interaction.client, ticket.id);
     const embed = quoteEmbed({ price, deadline, message }, builder.displayName || builder.username || 'Builder');
     const clientChannel = await interaction.client.channels.fetch(ticket.client_channel_id).catch(() => null);
     if (clientChannel) {
@@ -134,9 +146,8 @@ export async function handleTakeCommand(interaction) {
         await clientChannel.send(paymentLinkPayload(payerId, paymentLink, paymentAmount));
       }
     }
-    const quoteChannel = ticket.freelancer_channel_id
-      ? await interaction.client.channels.fetch(ticket.freelancer_channel_id).catch(() => null)
-      : null;
+    const quoteChannelId = getTicketById(ticket.id)?.freelancer_channel_id;
+    const quoteChannel = quoteChannelId ? await interaction.client.channels.fetch(quoteChannelId).catch(() => null) : null;
     if (quoteChannel) {
       await quoteChannel.send({
         content: `📌 Taken by <@${builder.id}> — quotes are closed. Manager: confirm when the payment is received.`,

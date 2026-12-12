@@ -16,13 +16,14 @@
  *   /setup links [terms] [privacy] [banner] — legal links and banner on the panel
  *   /setup log_channel     <channel>    — staff log: one line per ticket event
  *   /setup client_roles [client] [notable] [vip] — roles given after a paid order (see ClientTiers.js)
- *   /setup notify          [who]        — person/role pinged in every new ticket and quote channel (empty = off)
+ *   /setup notify          [who]        — person/role pinged when an order is submitted / support or application opens (empty = off)
  *   /setup site_channel <kind> <channel> [new_link] — webhook the website posts through:
  *                          portfolio / premade / free builds / announcements (one link per kind)
  *   /setup showcase_channel, announcements_channel — the same for one kind (older names, kept)
  *   /setup rules           [channel] [image] — post the rules card, or update ours in place
  *   /setup info            [channel] — post the "Welcome" information card, or update ours in place
  *   /setup notifications   [channel] [new_maps] [premade_builds] [free_builds] [portfolio] [announcements] — ping-roles card
+ *   /setup commands        [channel] — staff commands card (grouped, plain words), or update ours in place
  *   /setup staff_channels              — Staff category: #staff-announcements + #staff-chat (managers + builders)
  *   /setup view                          — show current configuration
  */
@@ -33,7 +34,7 @@ import { upsertPanel } from '../utils/panel.js';
 import { SITE_CHANNELS, connectSiteChannel } from '../modules/site/showcaseWebhook.js';
 import { upsertRules } from '../utils/rules.js';
 import { upsertCard, cardChannel } from '../utils/cards.js';
-import { getInfoPayload, getNotificationsPayload, configuredNotifyRoles } from '../embeds/templates.js';
+import { getInfoPayload, getNotificationsPayload, configuredNotifyRoles, getCommandsPayload } from '../embeds/templates.js';
 import { NOTIFY_ROLES } from '../constants.js';
 import { parseReactionList } from '../modules/site/showcaseReactions.js';
 import { ensureStaffChannels, STAFF_ROLES_MISSING } from '../modules/staff/staffChannels.js';
@@ -92,7 +93,7 @@ export const setupCommandData = new SlashCommandBuilder()
       .addRoleOption((o) => o.setName('notable').setDescription('5+ paid orders and 500+ in total'))
       .addRoleOption((o) => o.setName('vip').setDescription('10+ paid orders and 1000+ in total')))
   .addSubcommand((s) =>
-    s.setName('notify').setDescription('Who gets pinged in every new ticket and quote channel')
+    s.setName('notify').setDescription('Who gets pinged when an order is submitted or a support/application ticket opens')
       .addMentionableOption((o) => o.setName('who').setDescription('A person or a role; leave empty to turn pings off')))
   .addSubcommand((s) =>
     s.setName('site_channel').setDescription('Channel the website posts to (gives a webhook link)')
@@ -120,6 +121,9 @@ export const setupCommandData = new SlashCommandBuilder()
   .addSubcommand((s) =>
     s.setName('info').setDescription('Post the "Welcome to SouCampus Builds" card, or update ours in place')
       .addChannelOption((o) => o.setName('channel').setDescription('Channel (defaults to the last one used, else here)').addChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement)))
+  .addSubcommand((s) =>
+    s.setName('commands').setDescription('Post the staff commands card (all commands, grouped), or update ours in place')
+      .addChannelOption((o) => o.setName('channel').setDescription('A staff channel (defaults to the last one used, else here)').addChannelTypes(ChannelType.GuildText)))
   .addSubcommand((s) => {
     s.setName('notifications').setDescription('Post the ping-roles card (buttons members press), or update ours in place')
       .addChannelOption((o) => o.setName('channel').setDescription('Channel (defaults to the last one used, else here)').addChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement));
@@ -232,6 +236,17 @@ export async function handleSetupCommand(interaction) {
             `✅ Information card ${result} in <#${channel.id}>. ` +
             'Its channel links come from the other /setup values — run this again after changing them.',
         });
+        return;
+      }
+      case 'commands': {
+        await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+        const channel = await cardChannel(interaction, 'channel_commands');
+        const result = await upsertCard(channel, {
+          payload: getCommandsPayload(guildId),
+          channelKey: 'channel_commands',
+          messageKey: 'commands_message_id',
+        });
+        await interaction.editReply({ content: `✅ Commands card ${result} in <#${channel.id}>. Keep that channel staff-only.` });
         return;
       }
       case 'notifications': {

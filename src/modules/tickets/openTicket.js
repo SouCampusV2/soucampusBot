@@ -62,8 +62,9 @@ export async function openTicketChannel(guild, user, type, { name, members = [],
   await channel.send(ticketWelcomePayload(ticket));
   if (openedBy) {
     await channel.send(staffOpenedPayload(openedBy, [user.id, ...members]));
-  } else {
-    const label = { order: 'order', help: 'support', application: 'team application' }[type] || type;
+  } else if (type !== 'order') {
+    // Orders ping on Submit order, once the client has filled everything in (OrderFlow.js).
+    const label = { help: 'support', application: 'team application' }[type] || type;
     await pingStaff(channel, `new ${label} ticket #${ticket.number ?? ticket.id} from <@${user.id}>.`);
   }
   return { channel, ticket };

@@ -193,6 +193,8 @@ CREATE TABLE IF NOT EXISTS guild_config (
   role_notify_premade TEXT,
   role_notify_portfolio TEXT,
   channel_free_files TEXT,
+  channel_commands TEXT,
+  commands_message_id TEXT,
   updated_at TEXT DEFAULT CURRENT_TIMESTAMP
 );
 

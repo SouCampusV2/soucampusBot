@@ -36,6 +36,7 @@ import {
   NOTIFY_ROLES,
 } from '../constants.js';
 import { getSetting } from '../core/GuildConfig.js';
+import { TIERS } from '../modules/clients/ClientTiers.js';
 import { estimateOrder, formatEstimate } from '../utils/pricing.js';
 
 const EMBED_COLOR = 0x5865f2; // Discord blurple / brand (default)
@@ -291,7 +292,8 @@ export function getInfoPayload(guildId) {
           `**2.** Open [Settings](${SITE_URL}/settings) → **Connect Discord**.\n` +
           `**3.** Stay on this server — you get the **Verified** role and ${ch('channel_free_files', 'the files channel')} opens ` +
           '(it can take a couple of minutes). Free maps on the site work the same way: linked and on the server.'
-      )
+      ),
+      new TextDisplayBuilder().setContent(clientRolesText(guildId))
     )
     .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small))
     .addTextDisplayComponents(new TextDisplayBuilder().setContent('-# Follow us — new builds show up there first. 🌸'))
@@ -303,6 +305,89 @@ export function getInfoPayload(guildId) {
       ),
       new ActionRowBuilder().addComponents(...SITE_SOCIALS.slice(2).map((s) => linkButton(s.label, s.url)))
     );
+  return { components: [card], flags: MessageFlags.IsComponentsV2, allowedMentions: { parse: [] } };
+}
+
+/**
+ * "Client roles" block of the information card: how each tier is earned. Thresholds come from
+ * ClientTiers.TIERS, so the card and the bot can't disagree. A tier without a role set shows
+ * its name instead of a mention.
+ * @param {string} guildId
+ */
+export function clientRolesText(guildId) {
+  const lines = [...TIERS].reverse().map((t) => {
+    const role = getSetting(guildId, t.setting);
+    const name = role ? `<@&${role}>` : `**${t.label}**`;
+    const how = t.total ? `${t.orders}+ paid orders and €${t.total}+ in total` : 'your first paid order';
+    return `${name} — ${how}`;
+  });
+  return (
+    '### 💎 Client roles\n' +
+    'Every paid order counts. The role comes by itself once a manager confirms the payment:\n' +
+    lines.join('\n') +
+    '\n-# Ordered from us before the server existed? Tell a manager — your past orders count too.'
+  );
+}
+
+/** Staff commands, grouped — the commands card (/setup commands). [title, [[command, what it does]]] */
+export const STAFF_COMMANDS = [
+  ['🧱 Running an order', [
+    ['/take price:', 'Take the order yourself (or give it to a builder) without waiting for quotes. Works even if the client has not finished the form — the order is submitted for them. More options: deadline, note, builder, payment_link, payment_amount, payer.'],
+    ['/paylink link: amount:', 'Post a "Pay" button with an invoice link in the ticket — e.g. the second half of a 50/50 payment.'],
+    ['/invite user:', 'Let another person into this ticket (a partner of the client). They count as a client of the order.'],
+    ['Buttons on the order card', "Managers may press the client's buttons too: Version & deadline, Edit order, Submit order. A manager can submit an unfinished order."],
+  ]],
+  ['🔒 Closing & reopening', [
+    ['Close ticket (button)', 'The channel becomes read-only and is deleted in 48 hours. The client gets a transcript.'],
+    ['Keep archived (button)', 'Under the "closed" message: keep the channel forever instead of deleting it.'],
+    ['/reopen', 'Undo Close ticket: back to the stage it had reached, not deleted, the client can write again.'],
+  ]],
+  ['📊 Looking around', [
+    ['/orders [status:]', 'Open tickets on this server, overdue first.'],
+    ['/stats [days:]', 'Orders, conversion, prices and reviews for a period.'],
+    ['/rules', 'The server rules — only you see the answer. Anyone can run it.'],
+  ]],
+  ['🃏 Server cards (admins)', [
+    ['/setup panel', 'Post the ticket panel, or update ours in place.'],
+    ['/setup info · rules · notifications', 'Post or update the Welcome card, the rules, the ping-roles card.'],
+    ['/setup commands', 'This card.'],
+    ['/setup links', 'Terms / Privacy links and the banner on the panel.'],
+  ]],
+  ['⚙️ Setup (admins, rarely)', [
+    ['/setup view', 'Everything that is configured right now.'],
+    ['/setup notify [who:]', 'Who is pinged when a client submits an order or opens support / an application. Empty = off.'],
+    ['/setup client_roles', 'Client / Notable / VIP roles given after paid orders.'],
+    ['/setup manager_role · freelancer_role', 'Who counts as a manager / a builder (up to 5 roles each).'],
+    ['/setup active_orders · help_category · applications_category · quotes · archived', 'Categories the ticket channels go to.'],
+    ['/setup reviews · log_channel', 'Where reviews are posted; the staff log (one line per ticket event).'],
+    ['/setup site_channel', 'Connect a channel the website posts to (portfolio, premade, free, announcements).'],
+    ['/setup staff_channels · showcase_reactions · color', 'Staff channels, reactions under site posts, brand color.'],
+  ]],
+];
+
+/**
+ * Commands card for a staff channel: every staff command, grouped, in plain words (owner, 12.12).
+ * @param {string} guildId
+ */
+export function getCommandsPayload(guildId) {
+  const card = new ContainerBuilder()
+    .setAccentColor(brandColor(guildId))
+    .addTextDisplayComponents(
+      new TextDisplayBuilder().setContent(
+        '# 🛠️ Bot commands for staff\n' +
+          'Type `/` in a channel and pick the command. Only managers can run them — anyone else gets a refusal.'
+      )
+    );
+  for (const [title, commands] of STAFF_COMMANDS) {
+    card
+      .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small))
+      .addTextDisplayComponents(
+        new TextDisplayBuilder().setContent(`### ${title}\n` + commands.map(([cmd, what]) => `**\`${cmd}\`** — ${what}`).join('\n'))
+      );
+  }
+  card
+    .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small))
+    .addTextDisplayComponents(new TextDisplayBuilder().setContent("-# Run order commands inside the order's ticket (or its quote channel)."));
   return { components: [card], flags: MessageFlags.IsComponentsV2, allowedMentions: { parse: [] } };
 }
 
@@ -1322,7 +1407,7 @@ export function ticketClosedText(closedById, deleteAtMs) {
   const at = Math.floor(deleteAtMs / 1000);
   return (
     `🔒 Ticket closed by <@${closedById}>. This channel is now read-only and will be deleted <t:${at}:R>.\n` +
-    'A manager can keep it archived instead.'
+    'A manager can keep it archived instead, or bring it back with `/reopen`.'
   );
 }
 

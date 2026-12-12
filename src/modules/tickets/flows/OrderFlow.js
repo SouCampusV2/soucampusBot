@@ -36,7 +36,7 @@ import {
 } from '../../../embeds/templates.js';
 import { TICKET_TYPES, REFERENCE_MESSAGES_FIELD } from '../../../constants.js';
 import { getQuoteChannelName } from '../../../utils/channelNaming.js';
-import { getManagerRoles, getBuilderRoles, ensureTicketClient } from '../../../utils/permissions.js';
+import { getManagerRoles, getBuilderRoles, ensureTicketClientOrManager, isManagerOrAdmin } from '../../../utils/permissions.js';
 import { tryConsumeTicketCreate, isTicketCreateLimited } from '../../../utils/rateLimit.js';
 import { replyError } from '../../../utils/replies.js';
 import { logger } from '../../../utils/logger.js';
@@ -149,7 +149,7 @@ async function afterBriefChanged(client, ticketId, files = []) {
   await refreshOrderCard(client, ticketId);
 }
 
-/** The order ticket of this interaction, if the clicker is its client and it is still editable; else answers. */
+/** The order ticket of this interaction, if the clicker is its client (or a manager) and it is still editable; else answers. */
 async function editableOrder(interaction, ticketId) {
   const ticket = ticketId ? getTicketById(ticketId) : undefined;
   if (ticket?.type !== TICKET_TYPES.ORDER) {
@@ -157,7 +157,7 @@ async function editableOrder(interaction, ticketId) {
     return null;
   }
   // A modal is its own door: callers re-run this on submit, the check on the button does not carry over.
-  if (!(await ensureTicketClient(interaction, ticket))) return null;
+  if (!(await ensureTicketClientOrManager(interaction, ticket))) return null;
   if (!EDITABLE.includes(ticket.status)) {
     await interaction.reply(ephemeral(EDIT_CLOSED_TEXT));
     return null;
@@ -284,9 +284,11 @@ export async function handleOrderFinishModal(interaction, parts) {
 export async function handleSubmitOrder(interaction, parts) {
   const ticketId = parts[1];
   const ticket = ticketId ? getTicketById(ticketId) : undefined;
-  if (!(await ensureTicketClient(interaction, ticket))) return;
+  if (!(await ensureTicketClientOrManager(interaction, ticket))) return;
+  // A manager may submit an unfinished order: they are taking it over (owner, 12.12).
+  const byStaff = ticket.client_id !== interaction.user.id && isManagerOrAdmin(interaction.member);
   const missing = missingOrderFields(getTicketFields(ticketId));
-  if (missing.length) {
+  if (missing.length && !byStaff) {
     await interaction.reply(
       ephemeral(`Please fill in before submitting: **${missing.join('**, **')}** — use **Version & deadline** or **Edit order**.`)
     );
@@ -300,7 +302,12 @@ export async function handleSubmitOrder(interaction, parts) {
   try {
     await interaction.update(getOrderSummaryPayload(getTicketById(ticketId), getTicketFields(ticketId)));
     await createQuoteChannelForTicket(interaction.client, ticketId);
-    logger.info('Order submitted', { ticketId });
+    // The ping waits for the finished order, not the half-filled form (owner, 12.12); a manager
+    // who submitted it themselves needs no ping.
+    if (!byStaff && interaction.channel) {
+      await pingStaff(interaction.channel, `order #${ticket.number ?? ticket.id} from <@${ticket.client_id}> is filled in and submitted.`);
+    }
+    logger.info('Order submitted', { ticketId, byStaff });
   } catch (err) {
     logger.error('submit_order failed', { ticketId, error: err.message });
     await replyError(interaction, 'Your order is submitted, but opening it to freelancers failed — a manager will check.');
@@ -368,7 +375,6 @@ export async function createQuoteChannelForTicket(client, ticketId) {
     setQuoteChannelDueAt(ticketId, null); // timer fulfilled — clear so recovery skips it
     await channel.send(orderBriefPayload(ticket, getTicketFields(ticketId)));
     await forwardReferences(clientChannel, channel, ticketId);
-    await pingStaff(channel, 'a new order is open for quotes.');
     logger.info('Quote channel created', { ticketId, channelId: channel.id });
   } catch (err) {
     logger.error('createQuoteChannelForTicket failed', { ticketId, error: err.message });

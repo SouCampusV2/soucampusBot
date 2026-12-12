@@ -6,7 +6,7 @@ import { MessageFlags } from 'discord.js';
 import { getTicketById, getTicketFields } from '../../modules/tickets/TicketRepository.js';
 import { buildOrderModal, EDIT_CLOSED_TEXT } from '../../embeds/templates.js';
 import { STATUS } from '../../modules/tickets/TicketStatus.js';
-import { ensureTicketClient } from '../../utils/permissions.js';
+import { ensureTicketClientOrManager } from '../../utils/permissions.js';
 
 export async function handleEditOrder(interaction, parts) {
   const ticketId = parts[1];
@@ -19,7 +19,7 @@ export async function handleEditOrder(interaction, parts) {
     await interaction.reply({ content: 'Ticket not found.', flags: MessageFlags.Ephemeral });
     return;
   }
-  if (!(await ensureTicketClient(interaction, ticket))) return;
+  if (!(await ensureTicketClientOrManager(interaction, ticket))) return;
   // Before submitting (form) and while collecting quotes (open); not once a freelancer took it.
   if (![STATUS.FORM, STATUS.OPEN].includes(ticket.status)) {
     await interaction.reply({ content: EDIT_CLOSED_TEXT, flags: MessageFlags.Ephemeral });

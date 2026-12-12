@@ -41,6 +41,17 @@ export async function ensureTicketClient(interaction, ticket) {
 }
 
 /**
+ * Like ensureTicketClient, but a manager passes too — the order form buttons (Version & deadline,
+ * Edit order, Submit order), so a manager can finish an order for a client who is stuck (owner, 12.12).
+ * @returns {Promise<boolean>}
+ */
+export async function ensureTicketClientOrManager(interaction, ticket) {
+  if (ticket?.client_id === interaction.user.id || isManagerOrAdmin(interaction.member)) return true;
+  await interaction.reply({ content: 'Only the client who opened this order or a manager can do that.', flags: MessageFlags.Ephemeral });
+  return false;
+}
+
+/**
  * Role ids saved for a setting. role_manager / role_freelancer may hold several ids separated
  * by commas (e.g. Moderator + Commission Team); an old single id reads as a list of one.
  * @param {string} guildId

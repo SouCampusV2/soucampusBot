@@ -157,8 +157,9 @@ export async function applyTierRole(member) {
  * @param {import('discord.js').Client} client
  */
 export function attachClientTiers(client) {
-  const onStatus = ({ ticketId, type, to }) => {
-    if (type !== 'order' || to !== STATUS.PAID) return;
+  const onStatus = ({ ticketId, type, from, to }) => {
+    // from: a reopened paid order (/reopen) arrives as closed → paid and is not a new payment.
+    if (type !== 'order' || to !== STATUS.PAID || from === STATUS.CLOSED) return;
     updateClientTiers(client, ticketId).catch((err) => logger.warn('Client tiers failed', { ticketId, error: err.message }));
   };
   ticketEvents.on('status', onStatus);

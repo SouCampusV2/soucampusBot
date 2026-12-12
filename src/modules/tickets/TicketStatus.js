@@ -122,8 +122,11 @@ export function reopenTicket(ticketId) {
   if (!ticket || ticket.status !== STATUS.CLOSED) return null;
   const to = reopenedStatus(ticket);
   const { changes } = run(
-    `UPDATE tickets SET status = ?, channel_delete_at = NULL WHERE id = ? AND status = '${STATUS.CLOSED}'`,
-    [to, ticketId]
+    // The form hygiene clock starts again: without this a reopened form still carries its old
+    // reminder and the next sweep closes it within 10 minutes (ticket #15, 12.12).
+    `UPDATE tickets SET status = ?, channel_delete_at = NULL, stale_reminded_at = NULL, reopened_at = ?
+     WHERE id = ? AND status = '${STATUS.CLOSED}'`,
+    [to, Date.now(), ticketId]
   );
   if (changes !== 1) return null;
   logger.info('Ticket reopened', { ticketId, to });

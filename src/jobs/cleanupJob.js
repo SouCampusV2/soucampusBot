@@ -55,7 +55,9 @@ export async function sweepAbandonedForms(client, now = Date.now()) {
   for (const ticket of getTicketsInForm()) {
     try {
       if (!ticket.stale_reminded_at) {
-        if (now - createdMs(ticket.created_at) < FORM_REMIND_AFTER_MS) continue;
+        // From the later of opening and the last /reopen: a reopened form gets a fresh 48h + 24h.
+        const since = Math.max(createdMs(ticket.created_at), ticket.reopened_at ?? 0);
+        if (now - since < FORM_REMIND_AFTER_MS) continue;
         // Recorded before sending: a failed send must not turn into a reminder every 10 minutes.
         setStaleRemindedAt(ticket.id, now);
         const closeAt = Math.floor((now + FORM_CLOSE_AFTER_REMIND_MS) / 1000);

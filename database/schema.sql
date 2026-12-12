@@ -21,6 +21,7 @@ CREATE TABLE IF NOT EXISTS tickets (
   order_card_msg_id TEXT,          -- the order card in the client channel, edited on every change
   completed_at INTEGER,            -- epoch ms when the order was marked complete (freelancer stats)
   stale_reminded_at INTEGER,       -- epoch ms of the "your form is not finished" reminder (hygiene)
+  reopened_at INTEGER,             -- epoch ms of the last /reopen: the hygiene clock starts again from it
   portfolio_consent INTEGER,       -- client allowed showing the build on the website: 1 yes, 0 no, NULL not asked/answered
   created_at TEXT DEFAULT CURRENT_TIMESTAMP
 );

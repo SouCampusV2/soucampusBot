@@ -65,6 +65,7 @@ function runMigrations(db) {
   addTicketColumn('order_card_msg_id', 'TEXT');
   addTicketColumn('completed_at', 'INTEGER');
   addTicketColumn('stale_reminded_at', 'INTEGER');
+  addTicketColumn('reopened_at', 'INTEGER');
   addTicketColumn('portfolio_consent', 'INTEGER');
   if (!ticketColumns.includes('number')) {
     addTicketColumn('number', 'INTEGER');

@@ -44,17 +44,16 @@ export async function refreshOrderCard(client, ticketId) {
     const agreedPrice = get("SELECT price FROM proposals WHERE ticket_id = ? AND status = 'accepted'", [ticketId])?.price;
     const payload = { embeds: [orderCardEmbed(ticket, getTicketFields(ticketId), { ...countQuoteActivity(ticketId), agreedPrice })] };
 
-    const existing = ticket.order_card_msg_id
-      ? await channel.messages.fetch(ticket.order_card_msg_id).catch(() => null)
-      : null;
-    if (existing) {
-      await existing.edit(payload);
+    if (ticket.order_card_msg_id) {
+      // Edited in place. If a manager deleted it, it stays deleted: re-posting it on every status
+      // change filled ticket #15 with cards (owner, 12.12).
+      const existing = await channel.messages.fetch(ticket.order_card_msg_id).catch(() => null);
+      if (existing) await existing.edit(payload);
       return;
     }
     const message = await channel.send(payload);
     run('UPDATE tickets SET order_card_msg_id = ? WHERE id = ?', [message.id, ticketId]);
-    // Pinned so it is one click away however long the chat gets. Needs Manage Messages — optional.
-    await message.pin?.().catch((err) => logger.debug('Order card not pinned', { ticketId, error: err.message }));
+    // Not pinned: every pin adds a "pinned a message" line to the chat (owner, 12.12).
   } catch (err) {
     logger.warn('Could not refresh order card', { ticketId, error: err.message });
   }

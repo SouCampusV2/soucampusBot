@@ -97,3 +97,16 @@ test('a first-time freelancer is shown as new, not as zero stars', async () => {
   const quote = s.clientChannel.sent.find((m) => m.content?.includes('New quote'));
   assert.match(JSON.stringify(quote.embeds[0].data), /New on this server/);
 });
+
+test('a card a manager deleted is not posted again, and the card is never pinned', async () => {
+  const s = setup('g-card-deleted');
+  const send = s.clientChannel.send;
+  s.clientChannel.send = async (payload) => Object.assign(await send(payload), { async pin() { this.pinned = true; } });
+  await refreshOrderCard(s.discord, s.ticketId);
+  const [card] = cards(s.clientChannel);
+  assert.ok(card);
+  assert.equal(card.pinned, undefined, 'not pinned');
+  s.clientChannel.posted.delete(card.id); // deleted by hand
+  await refreshOrderCard(s.discord, s.ticketId);
+  assert.equal(cards(s.clientChannel).length, 0, 'no new card after a manual delete');
+});

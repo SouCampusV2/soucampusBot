@@ -331,11 +331,15 @@ export function clientRolesText(guildId) {
 
 /** Staff commands, grouped — the commands card (/setup commands). [title, [[command, what it does]]] */
 export const STAFF_COMMANDS = [
+  ['🧭 Two ways an order goes', [
+    ['You build it yourself', '1) in the ticket: `/take price:€…` (works even if the client did not finish the form) → 2) the client pays (`/paylink` gives them a Pay button) → 3) press **Confirm Payment** — it is right in the ticket → 4) build delivered: press **Mark as Complete**, also in the ticket → 5) the client leaves a review and closes the ticket. No quote channel at all.'],
+    ['Builders quote it', 'The client presses Submit order → a quote channel opens for builders → the client accepts a quote → Confirm Payment and Mark as Complete are in that quote channel.'],
+  ]],
   ['🧱 Running an order', [
-    ['/take price:', 'Take the order yourself (or give it to a builder) without waiting for quotes. Works even if the client has not finished the form — the order is submitted for them. More options: deadline, note, builder, payment_link, payment_amount, payer.'],
+    ['/take price:', 'Take the order yourself (or give it to a builder) without waiting for quotes. Works even if the client has not finished the form. More options: deadline, note, builder, payment_link, payment_amount, payer.'],
     ['/paylink link: amount:', 'Post a "Pay" button with an invoice link in the ticket — e.g. the second half of a 50/50 payment.'],
     ['/invite user:', 'Let another person into this ticket (a partner of the client). They count as a client of the order.'],
-    ['Buttons on the order card', "Managers may press the client's buttons too: Version & deadline, Edit order, Submit order. A manager can submit an unfinished order."],
+    ['Buttons marked "For the manager"', 'Confirm Payment and Mark as Complete in a ticket you took. The client sees them but cannot press them.'],
   ]],
   ['🔒 Closing & reopening', [
     ['Close ticket (button)', 'The channel becomes read-only and is deleted in 48 hours. The client gets a transcript.'],
@@ -1414,6 +1418,16 @@ export function ticketClosedText(closedById, deleteAtMs) {
 // --- Payment (STEP 8) ---
 
 /** "Confirm Payment Received" button (manager only, in freelancer channel). customId: confirm_payment:ticketId */
+/**
+ * A manager's button posted in the client's ticket (an order a manager took with /take, no quote
+ * channel). The client sees it too; the handler refuses anyone but a manager.
+ * @param {string} what - e.g. "press when the payment has arrived."
+ * @param {import('discord.js').ActionRowBuilder} row
+ */
+export function staffButtonPayload(what, row) {
+  return { content: `-# 🔒 For the manager — ${what}`, components: [row], allowedMentions: { parse: [] } };
+}
+
 export function confirmPaymentButtonRow(ticketId) {
   const button = new ButtonBuilder()
     .setCustomId(`${PREFIX.CONFIRM_PAYMENT}:${ticketId}`)

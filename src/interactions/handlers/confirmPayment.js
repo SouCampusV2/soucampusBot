@@ -7,7 +7,7 @@ import { getTicketById } from '../../modules/tickets/TicketRepository.js';
 import { STATUS, transitionTicket } from '../../modules/tickets/TicketStatus.js';
 import { isManagerOrAdmin } from '../../utils/permissions.js';
 import { run } from '../../core/Database.js';
-import { markCompleteButtonRow } from '../../embeds/templates.js';
+import { markCompleteButtonRow, staffButtonPayload } from '../../embeds/templates.js';
 import { replyError } from '../../utils/replies.js';
 import { logger } from '../../utils/logger.js';
 
@@ -52,15 +52,24 @@ export async function handleConfirmPayment(interaction, parts) {
         '✅ **Payment received, thank you!** Your order is confirmed. Your builder will keep you updated right here in this channel.'
       );
     }
-    const freelancerChannel = await interaction.client.channels.fetch(ticket.freelancer_channel_id).catch(() => null);
+    const freelancerChannel = ticket.freelancer_channel_id
+      ? await interaction.client.channels.fetch(ticket.freelancer_channel_id).catch(() => null)
+      : null;
     if (freelancerChannel) {
       await freelancerChannel.send('Payment has been confirmed. Client has paid; you may begin work.');
       await freelancerChannel.send({
         content: 'When work is done, mark the order complete:',
         components: [markCompleteButtonRow(ticketId)],
       });
+    } else if (clientChannel) {
+      // An order the manager took themselves (/take, no quote channel): the next button stays in the ticket.
+      await clientChannel.send(staffButtonPayload('press when the build is delivered.', markCompleteButtonRow(ticketId)));
     }
-    const freelancerUser = await interaction.client.users.fetch(ticket.assigned_freelancer_id).catch(() => null);
+    // Nobody needs a DM about a payment they just confirmed themselves.
+    const freelancerUser =
+      ticket.assigned_freelancer_id === interaction.user.id
+        ? null
+        : await interaction.client.users.fetch(ticket.assigned_freelancer_id).catch(() => null);
     if (freelancerUser) {
       // DMs fail when the user has them closed — expected, not an error.
       await freelancerUser.send(`Payment confirmed for order \`${ticketId}\`. You may begin work.`).catch(() => {});

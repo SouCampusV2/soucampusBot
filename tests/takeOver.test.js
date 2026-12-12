@@ -104,16 +104,31 @@ test('the client still cannot submit with answers missing', async () => {
   assert.equal(getTicketById(s.ticketId).status, 'form');
 });
 
-test('/take on an unfinished order submits it and assigns the manager, with the payment button', async () => {
+test('/take on an unfinished order: no quote channel, the manager buttons stay in the ticket', async () => {
   const s = setup('g-over-take');
   const i = command(s, s.manager, { price: '€159' });
   await handleTakeCommand(i);
   const ticket = getTicketById(s.ticketId);
   assert.equal(ticket.status, 'assigned');
   assert.equal(ticket.assigned_freelancer_id, s.manager.id);
-  const quote = s.guild.createdChannels[0];
-  assert.equal(ticket.freelancer_channel_id, quote.id);
-  assert.ok(customIds(quote.sent.at(-1)).some((id) => id.startsWith('confirm_payment')), 'Confirm Payment is there');
+  assert.equal(s.guild.createdChannels.length, 0, 'no quote channel when the manager takes it');
+  assert.equal(ticket.freelancer_channel_id, null);
+  const button = s.clientChannel.sent.find((m) => customIds(m).some((id) => id.startsWith('confirm_payment')));
+  assert.ok(button, 'Confirm Payment is in the ticket');
+  assert.match(button.content, /For the manager/);
+
+  // The client presses it: refused, still not paid.
+  const { handleConfirmPayment } = await import('../src/interactions/handlers/confirmPayment.js');
+  const byClient = as(s, s.client, { message: { content: button.content } });
+  await handleConfirmPayment(byClient, ['confirm_payment', s.ticketId]);
+  assert.match(answerText(byClient), /only a manager/i);
+  assert.equal(getTicketById(s.ticketId).status, 'assigned');
+
+  // The manager presses it: paid, Mark as Complete appears in the ticket, no DM to themselves.
+  const byManager = as(s, s.manager, { message: { content: button.content } });
+  await handleConfirmPayment(byManager, ['confirm_payment', s.ticketId]);
+  assert.equal(getTicketById(s.ticketId).status, 'paid');
+  assert.ok(s.clientChannel.sent.some((m) => customIds(m).some((id) => id.startsWith('mark_complete'))), 'Mark as Complete in the ticket');
 });
 
 test('/take by the client of an unfinished order is refused', async () => {
@@ -200,4 +215,9 @@ test('client roles block shows the thresholds the bot uses, role mentions when s
   assert.match(text, /\*\*Client\*\* — your first paid order/);
   assert.match(text, /5\+ paid orders and €500\+/);
   assert.match(text, /<@&555555555555555555> — 10\+ paid orders and €1000\+/);
+});
+
+test('the commands card fits Discord\'s 4000-character limit for a Components V2 message', () => {
+  const total = STAFF_COMMANDS.flatMap(([title, rows]) => [title, ...rows.flat()]).join('').length;
+  assert.ok(total < 3600, `card text is ${total} characters`);
 });

@@ -4,7 +4,9 @@
  *
  * Run in the order's ticket channel or its quote channel. On an order the client has not submitted
  * yet (half-filled form), it submits it first — the manager takes it over (owner, 12.12).
- * It does what Accept on a quote does:
+ * No quote channel is made for that: the order never goes to builders, so the manager's buttons
+ * (Confirm Payment, later Mark as Complete) go into the ticket itself (owner, 12.12 — "why a quote
+ * channel if I take it myself"). It does what Accept on a quote does:
  * an accepted proposal, the ticket open → assigned, the builder let into the client channel,
  * and the "Confirm Payment Received" button in the quote channel.
  *
@@ -16,9 +18,8 @@ import { ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags, SlashComman
 import { getTicketByChannelId, getTicketById } from '../modules/tickets/TicketRepository.js';
 import { createProposal, acceptProposal } from '../modules/proposals/ProposalRepository.js';
 import { STATUS, transitionTicket } from '../modules/tickets/TicketStatus.js';
-import { createQuoteChannelForTicket } from '../modules/tickets/flows/OrderFlow.js';
 import { isManagerOrAdmin } from '../utils/permissions.js';
-import { quoteEmbed, confirmPaymentButtonRow } from '../embeds/templates.js';
+import { quoteEmbed, confirmPaymentButtonRow, staffButtonPayload } from '../embeds/templates.js';
 import { addTicketMember } from '../modules/clients/ClientTiers.js';
 import { replyError } from '../utils/replies.js';
 import { logger } from '../utils/logger.js';
@@ -130,8 +131,6 @@ export async function handleTakeCommand(interaction) {
   await interaction.reply(ephemeral(`✅ <@${builder.id}> is now the builder of order #${ticket.number ?? ''}.`));
 
   try {
-    // The quote channel holds the Confirm Payment button; a form-stage order has none yet.
-    if (fromForm) await createQuoteChannelForTicket(interaction.client, ticket.id);
     const embed = quoteEmbed({ price, deadline, message }, builder.displayName || builder.username || 'Builder');
     const clientChannel = await interaction.client.channels.fetch(ticket.client_channel_id).catch(() => null);
     if (clientChannel) {
@@ -155,6 +154,9 @@ export async function handleTakeCommand(interaction) {
         components: [confirmPaymentButtonRow(ticket.id)],
         allowedMentions: { parse: [] },
       });
+    } else if (clientChannel) {
+      // No builders involved: the manager's button lives in the ticket (only managers can press it).
+      await clientChannel.send(staffButtonPayload('press when the payment has arrived.', confirmPaymentButtonRow(ticket.id)));
     }
     logger.info('Order taken by command', { ticketId: ticket.id, builderId: builder.id, by: interaction.user.id });
   } catch (err) {

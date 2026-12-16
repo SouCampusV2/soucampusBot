@@ -23,6 +23,7 @@ CREATE TABLE IF NOT EXISTS tickets (
   stale_reminded_at INTEGER,       -- epoch ms of the "your form is not finished" reminder (hygiene)
   reopened_at INTEGER,             -- epoch ms of the last /reopen: the hygiene clock starts again from it
   portfolio_consent INTEGER,       -- client allowed showing the build on the website: 1 yes, 0 no, NULL not asked/answered
+  review_window_until INTEGER,     -- epoch ms: the client may post in the reviews channel until then (NULL = no window)
   created_at TEXT DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -196,6 +197,7 @@ CREATE TABLE IF NOT EXISTS guild_config (
   channel_free_files TEXT,
   channel_commands TEXT,
   commands_message_id TEXT,
+  trustpilot_url TEXT,
   updated_at TEXT DEFAULT CURRENT_TIMESTAMP
 );
 

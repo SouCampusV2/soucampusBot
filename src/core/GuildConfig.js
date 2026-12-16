@@ -31,6 +31,7 @@ export const SETTINGS = {
   showcase_reactions: { column: 'showcase_reactions', env: 'SHOWCASE_REACTIONS' },
   terms_url: { column: 'terms_url', env: 'TERMS_URL' },
   privacy_url: { column: 'privacy_url', env: 'PRIVACY_URL' },
+  trustpilot_url: { column: 'trustpilot_url', env: 'TRUSTPILOT_URL' },
   panel_banner_url: { column: 'panel_banner_url', env: 'PANEL_BANNER_URL' },
   category_staff: { column: 'category_staff', env: null },
   channel_staff_announcements: { column: 'channel_staff_announcements', env: null },

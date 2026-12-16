@@ -59,6 +59,7 @@ import { attachStaffLog } from './StaffLog.js';
 import { attachTranscripts } from './Transcript.js';
 import { handleSiteConsent } from '../site/consent.js';
 import { attachShowcaseReactions } from '../site/showcaseReactions.js';
+import { attachReviewWindow } from '../reviews/ReviewWindow.js';
 import { attachMemberSync } from '../site/MemberSync.js';
 import { attachRejoinRoles } from '../members/RejoinRoles.js';
 import { ensurePanel } from '../../utils/panel.js';
@@ -168,6 +169,7 @@ export function registerTicketModule(client) {
   attachClientTiers(client);
   attachQuoteChannelLock(client);
   attachShowcaseReactions(client);
+  attachReviewWindow(client);
   attachMemberSync(client);
   attachRejoinRoles(client);
 

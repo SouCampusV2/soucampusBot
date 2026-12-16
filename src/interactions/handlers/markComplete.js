@@ -1,5 +1,6 @@
 /**
- * Handler for mark_complete:ticketId — manager marks order complete (STEP 10). Sends "Leave Review" to client channel.
+ * Handler for mark_complete:ticketId — manager marks order complete (STEP 10). The client gets two
+ * messages: write a review in the reviews channel within 2 days (ReviewWindow.js), and Trustpilot.
  */
 
 import { MessageFlags } from 'discord.js';
@@ -7,7 +8,9 @@ import { getTicketById } from '../../modules/tickets/TicketRepository.js';
 import { STATUS, transitionTicket } from '../../modules/tickets/TicketStatus.js';
 import { isManagerOrAdmin } from '../../utils/permissions.js';
 import { archiveQuoteChannel } from '../../utils/channels.js';
-import { leaveReviewButtonRow, closeTicketButtonRow, siteConsentPayload } from '../../embeds/templates.js';
+import { reviewRequestPayload, trustpilotPayload } from '../../embeds/templates.js';
+import { openReviewWindow } from '../../modules/reviews/ReviewWindow.js';
+import { getSetting } from '../../core/GuildConfig.js';
 import { replyError } from '../../utils/replies.js';
 import { logger } from '../../utils/logger.js';
 
@@ -40,14 +43,15 @@ export async function handleMarkComplete(interaction, parts) {
     });
     const clientChannel = await interaction.client.channels.fetch(ticket.client_channel_id).catch(() => null);
     if (clientChannel) {
-      await clientChannel.send({
-        content:
-          '🎉 **Your build is ready!** Thanks for ordering with us.\n' +
-          'How did it go? A short review helps other server owners choose — and means a lot to the builder. ' +
-          'When you are done, you can close the ticket.',
-        components: [leaveReviewButtonRow(ticketId), closeTicketButtonRow(ticketId)],
+      // Exactly two messages for the client: the Discord review (2 days in the reviews channel)
+      // and Trustpilot. Nothing about the website — the owner moves reviews there by hand.
+      const window = await openReviewWindow(interaction.client, ticket).catch((err) => {
+        logger.warn('Could not open the review window', { ticketId, error: err.message });
+        return null;
       });
-      await clientChannel.send(siteConsentPayload(ticketId, 'portfolio'));
+      await clientChannel.send(reviewRequestPayload(ticket, window));
+      const trustpilot = getSetting(ticket.guild_id, 'trustpilot_url');
+      if (trustpilot) await clientChannel.send(trustpilotPayload(ticket.guild_id, trustpilot));
     }
     if (ticket.freelancer_channel_id) {
       const fc = await interaction.client.channels.fetch(ticket.freelancer_channel_id).catch(() => null);

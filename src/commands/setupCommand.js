@@ -136,6 +136,7 @@ export const setupCommandData = new SlashCommandBuilder()
     s.setName('links').setDescription('Links and banner on the ticket panel')
       .addStringOption((o) => o.setName('terms').setDescription('Terms page (https://…)'))
       .addStringOption((o) => o.setName('privacy').setDescription('Privacy page (https://…)'))
+      .addStringOption((o) => o.setName('trustpilot').setDescription('Trustpilot review page — clients get it after Mark as Complete (https://…)'))
       .addStringOption((o) => o.setName('banner').setDescription('Banner image on top of the panel (https://…)')))
   .addSubcommand((s) =>
     s.setName('showcase_reactions').setDescription('Reactions the bot adds under website posts (portfolio, premade, free)')
@@ -373,7 +374,7 @@ export async function handleSetupCommand(interaction) {
         return;
       }
       case 'links': {
-        const changes = { terms: 'terms_url', privacy: 'privacy_url', banner: 'panel_banner_url' };
+        const changes = { terms: 'terms_url', privacy: 'privacy_url', trustpilot: 'trustpilot_url', banner: 'panel_banner_url' };
         const given = Object.entries(changes).filter(([option]) => interaction.options.getString(option));
         for (const [option] of given) {
           if (!/^https:\/\//.test(interaction.options.getString(option).trim())) {
@@ -385,7 +386,7 @@ export async function handleSetupCommand(interaction) {
         await interaction.reply({
           content: given.length
             ? `✅ Saved: ${given.map(([o]) => o).join(', ')}. Run \`/setup panel\` to refresh the panel.`
-            : 'Give at least one of: terms, privacy, banner.',
+            : 'Give at least one of: terms, privacy, trustpilot, banner.',
           flags: MessageFlags.Ephemeral,
         });
         return;
@@ -436,6 +437,7 @@ export async function handleSetupCommand(interaction) {
           line('Staff chat', cfg.channel_staff_chat, 'channel'),
           line('Showcase reactions', cfg.showcase_reactions, 'text'),
           line('Terms link', cfg.terms_url, 'text'),
+          line('Trustpilot link', cfg.trustpilot_url, 'text'),
           line('Privacy link', cfg.privacy_url, 'text'),
           line('Panel banner', cfg.panel_banner_url, 'text'),
           line('Manager roles', cfg.role_manager, 'role'),

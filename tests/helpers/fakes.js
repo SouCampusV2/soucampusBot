@@ -96,6 +96,11 @@ export function fakeChannel(guild, { id = nextId(), parentId = null } = {}) {
       async edit(target, perms) {
         channel.overwrites.push({ target: typeof target === 'string' ? target : target.id, perms });
       },
+      async delete(target) {
+        const id = typeof target === 'string' ? target : target.id;
+        channel.overwrites = channel.overwrites.filter((o) => o.target !== id);
+        channel.removedOverwrites = [...(channel.removedOverwrites ?? []), id];
+      },
     },
     async setParent(newParentId) {
       channel.parentId = newParentId;

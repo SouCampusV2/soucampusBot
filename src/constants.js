@@ -134,6 +134,9 @@ export const APPLICATION_FIELDS = {
 /** A closed ticket's channel is deleted this long after closing, unless a manager keeps it. */
 export const CHANNEL_DELETE_DELAY_MS = 48 * 60 * 60 * 1000;
 
+/** After Mark as Complete the client may post their review in the reviews channel for this long. */
+export const REVIEW_WINDOW_MS = 48 * 60 * 60 * 1000;
+
 /** An order still in the form stage this long after opening gets a reminder… */
 export const FORM_REMIND_AFTER_MS = 48 * 60 * 60 * 1000;
 /** …and is closed this long after the reminder if still unfinished. */

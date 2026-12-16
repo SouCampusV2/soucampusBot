@@ -1079,6 +1079,73 @@ export function leaveReviewButtonRow(ticketId) {
 }
 
 /**
+ * The example review shown to clients — the format of a real review in the reviews channel.
+ * Replace with Damian's review word for word (name, stars, comment) once the owner gives it.
+ */
+export const REVIEW_EXAMPLE = {
+  name: 'Damian',
+  stars: 5,
+  comment: '', // ← Damian's comment, word for word
+};
+
+/** The example as it would look in the channel, quoted. */
+function reviewExampleText() {
+  const lines = [`**${REVIEW_EXAMPLE.name}**`, '⭐'.repeat(REVIEW_EXAMPLE.stars)];
+  if (REVIEW_EXAMPLE.comment) lines.push(REVIEW_EXAMPLE.comment);
+  return lines.map((l) => `> ${l}`).join('\n');
+}
+
+/**
+ * Message 1 of 2 after Mark as Complete: the build is ready, write your review in the reviews
+ * channel within 2 days — name, stars, comment, screenshot optional. With Close ticket.
+ * @param {{ id: string, guild_id: string, client_id: string }} ticket
+ * @param {{ channelId: string, until: number } | null} window - null when no reviews channel is set
+ */
+export function reviewRequestPayload(ticket, window) {
+  const card = new ContainerBuilder().setAccentColor(brandColor(ticket.guild_id));
+  card.addTextDisplayComponents(text(`🎉 **Your build is ready, <@${ticket.client_id}>!** Thanks for ordering with SouCampus.`));
+  if (window) {
+    const until = Math.floor(window.until / 1000);
+    card.addSeparatorComponents(divider());
+    card.addTextDisplayComponents(
+      text(
+        `**⭐ Leave a review in <#${window.channelId}>** — the channel is open for you until <t:${until}:f> (<t:${until}:R>).\n` +
+          'Write **one message**:\n' +
+          '1. Your name\n' +
+          '2. Stars, 1 to 5 — type `:star:` and pick ⭐, e.g. ⭐⭐⭐⭐⭐\n' +
+          '3. A few words about the build and how it went\n' +
+          '4. *Optional:* a screenshot of the build — with shaders if you have them\n\n' +
+          `**Example:**\n${reviewExampleText()}`
+      )
+    );
+  }
+  card.addSeparatorComponents(divider());
+  card.addTextDisplayComponents(text('-# When you are done, you can close the ticket.'));
+  card.addActionRowComponents(closeTicketButtonRow(ticket.id));
+  return { ...v2(card), allowedMentions: { users: [ticket.client_id] } };
+}
+
+/**
+ * Message 2 of 2 after Mark as Complete: a Trustpilot review, free form. Link button only.
+ * @param {string} guildId
+ * @param {string} url
+ */
+export function trustpilotPayload(guildId, url) {
+  const card = new ContainerBuilder()
+    .setAccentColor(brandColor(guildId))
+    .addTextDisplayComponents(
+      text(
+        '💚 **One more favour — a review on Trustpilot?**\n' +
+          'Write it however you like, in your own words. It takes a minute and helps other server owners find us.'
+      )
+    )
+    .addActionRowComponents(
+      new ActionRowBuilder().addComponents(new ButtonBuilder().setStyle(ButtonStyle.Link).setLabel('Review us on Trustpilot').setURL(url))
+    );
+  return v2(card);
+}
+
+/**
  * Build Submit Review modal. Rating (1-5) + Comment. customId: submit_review_modal:ticketId
  * @param {string} ticketId
  * @returns {ModalBuilder}

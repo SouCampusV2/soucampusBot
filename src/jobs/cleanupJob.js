@@ -2,6 +2,7 @@
  * Cleanup job, every 10 minutes (and once on startup):
  *   - delete channels of closed tickets once their channel_delete_at has passed;
  *   - hygiene: remind about order forms left unfinished for 48h, close them 24h after that;
+ *   - review windows: close the client's 2 days to post in the reviews channel;
  *   - website outbox: deliver / retry items for soucampus.online (modules/site/SiteBridge.js).
  * Sweeps over the database (not in-memory timers per ticket), so everything survives restarts.
  */
@@ -14,6 +15,7 @@ import {
 } from '../modules/tickets/TicketRepository.js';
 import { beginClose, archiveClosed } from '../modules/tickets/closing.js';
 import { flushOutbox } from '../modules/site/SiteBridge.js';
+import { sweepReviewWindows } from '../modules/reviews/ReviewWindow.js';
 import { CLEANUP_INTERVAL_MS, FORM_REMIND_AFTER_MS, FORM_CLOSE_AFTER_REMIND_MS } from '../constants.js';
 import { logger } from '../utils/logger.js';
 
@@ -90,6 +92,8 @@ export function scheduleCleanupJob(client) {
   const sweep = () =>
     sweepDueChannels(client)
       .then(() => sweepAbandonedForms(client))
+      // Reviews channel: take write access back from clients whose 2 days are over.
+      .then(() => sweepReviewWindows(client))
       // Website outbox: retries anything the site did not take yet (or waits for SITE_BRIDGE_* config).
       .then(() => flushOutbox())
       .catch((err) => logger.error('Cleanup sweep failed', { error: err.message }));

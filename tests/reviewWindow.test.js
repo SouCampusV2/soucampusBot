@@ -4,8 +4,13 @@ import { seedOrder, setSetting } from './helpers/db.js';
 import { fakeGuild, fakeMember, fakeRole, fakeChannel, fakeClient, fakeInteraction, payloadText, customIds } from './helpers/fakes.js';
 import { handleMarkComplete } from '../src/interactions/handlers/markComplete.js';
 import { handleReviewMessage, sweepReviewWindows, ratingFromStars } from '../src/modules/reviews/ReviewWindow.js';
+import { getReviewByTicketId, getReviewByTicketAndClient } from '../src/modules/reviews/ReviewRepository.js';
+import { getReviewWindows } from '../src/modules/reviews/ReviewWindow.js';
+import { addTicketMember } from '../src/modules/clients/ClientTiers.js';
 import { getTicketById } from '../src/modules/tickets/TicketRepository.js';
-import { getReviewByTicketId } from '../src/modules/reviews/ReviewRepository.js';
+import { isOrderClient } from '../src/modules/tickets/orderClients.js';
+import { closeRefusal } from '../src/modules/tickets/TicketStatus.js';
+import { ensureTicketClient } from '../src/utils/permissions.js';
 import { REVIEW_WINDOW_MS } from '../src/constants.js';
 
 function setup(guildId, { trustpilot = 'https://www.trustpilot.com/review/soucampus.online' } = {}) {
@@ -70,7 +75,7 @@ test('Mark as Complete opens the reviews channel to the client for 2 days', asyn
   assert.ok(grant, 'client got an overwrite in the reviews channel');
   assert.equal(grant.perms.SendMessages, true);
   assert.equal(grant.perms.AttachFiles, true);
-  const until = getTicketById(s.ticketId).review_window_until;
+  const [{ until }] = getReviewWindows(s.ticketId);
   assert.ok(until >= before + REVIEW_WINDOW_MS && until <= Date.now() + REVIEW_WINDOW_MS);
 });
 
@@ -83,7 +88,7 @@ test('the first message is the review: stars become the rating, then the channel
   assert.equal(review.rating, 4);
   assert.match(review.comment, /Great spawn/);
   assert.ok(!s.reviews.overwrites.some((o) => o.target === s.client.id), 'write access removed');
-  assert.equal(getTicketById(s.ticketId).review_window_until, null);
+  assert.equal(getReviewWindows(s.ticketId).length, 0);
 });
 
 test('a stranger posting in the reviews channel is ignored', async () => {
@@ -101,7 +106,7 @@ test('the window closes by itself after 2 days', async () => {
   assert.ok(s.reviews.overwrites.some((o) => o.target === s.client.id), 'still open before the 2 days');
   await sweepReviewWindows(s.discord, Date.now() + REVIEW_WINDOW_MS + 1);
   assert.ok(!s.reviews.overwrites.some((o) => o.target === s.client.id), 'closed after');
-  assert.equal(getTicketById(s.ticketId).review_window_until, null);
+  assert.equal(getReviewWindows(s.ticketId).length, 0);
 });
 
 test('stars: counted up to 5, none → no rating', () => {
@@ -109,4 +114,50 @@ test('stars: counted up to 5, none → no rating', () => {
   assert.equal(ratingFromStars('★★★'), 3);
   assert.equal(ratingFromStars('great job'), null);
   assert.equal(ratingFromStars('4 / 5 ⭐⭐⭐⭐⭐'), 4);
+});
+
+test('two clients in one order: both get 2 days and each leaves their own review', async () => {
+  const s = setup('g-rw-two-clients');
+  const bob = fakeMember(s.guild, { name: 'Bob' });
+  addTicketMember(s.ticketId, bob.id, s.manager.id);
+  await complete(s);
+  const text = payloadText(s.clientChannel.sent[0]);
+  assert.match(text, new RegExp(`<@${s.client.id}>`));
+  assert.match(text, new RegExp(`<@${bob.id}>`));
+  assert.match(text, /Each of you/);
+  assert.equal(getReviewWindows(s.ticketId).length, 2);
+
+  await handleReviewMessage(post(s, '5 / 5 ⭐⭐⭐⭐⭐ Loved it', s.client.id));
+  assert.ok(s.reviews.overwrites.some((o) => o.target === bob.id), 'Bob still may write after Alice posted');
+  await handleReviewMessage(post(s, '4 / 5 ⭐⭐⭐⭐ Good', bob.id));
+  assert.equal(getReviewByTicketAndClient(s.ticketId, s.client.id).rating, 5);
+  assert.equal(getReviewByTicketAndClient(s.ticketId, bob.id).rating, 4);
+  assert.equal(getReviewWindows(s.ticketId).length, 0);
+  assert.equal(s.reviews.overwrites.length, 0, 'nobody keeps write access');
+});
+
+test("clients of one order can press each other's buttons; a stranger cannot", async () => {
+  const s = setup('g-rw-buttons');
+  const bob = fakeMember(s.guild, { name: 'Bob' });
+  const stranger = fakeMember(s.guild, { name: 'Eve' });
+  addTicketMember(s.ticketId, bob.id, s.manager.id);
+  const ticket = getTicketById(s.ticketId);
+  assert.equal(isOrderClient(ticket, bob.id), true);
+  assert.equal(isOrderClient(ticket, 'builder-1'), false, 'the builder is never a client');
+
+  const asBob = fakeInteraction({ client: s.discord, member: bob, guild: s.guild });
+  assert.equal(await ensureTicketClient(asBob, ticket), true);
+  const asEve = fakeInteraction({ client: s.discord, member: stranger, guild: s.guild });
+  assert.equal(await ensureTicketClient(asEve, ticket), false);
+
+  const open = { ...ticket, status: 'open' };
+  assert.equal(closeRefusal(open, bob.id, false), null, 'Bob may close the ticket');
+  assert.ok(closeRefusal(open, stranger.id, false), 'Eve may not');
+});
+
+test('a team application stays the applicant’s alone, even with someone invited', () => {
+  const app = { id: 'app-1', type: 'application', client_id: 'applicant' };
+  addTicketMember('app-1', 'friend', 'manager');
+  assert.equal(isOrderClient(app, 'applicant'), true);
+  assert.equal(isOrderClient(app, 'friend'), false);
 });

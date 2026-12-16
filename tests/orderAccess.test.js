@@ -51,7 +51,7 @@ test('only the client can fill the order form', async () => {
     const i = as(s, s.stranger, extra);
     await handler(i, [prefix, s.ticketId]);
     assert.equal(answerKind(i), 'reply', `${prefix} must refuse a non-client`);
-    assert.match(i.calls[0].payload.content, /only the client/i, `${prefix} refusal text`);
+    assert.match(i.calls[0].payload.content, /only a client of this order/i, `${prefix} refusal text`);
   }
   assert.equal(getTicketFields(s.ticketId).length, 1, 'nothing was written by the stranger');
 });

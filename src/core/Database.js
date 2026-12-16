@@ -67,7 +67,6 @@ function runMigrations(db) {
   addTicketColumn('stale_reminded_at', 'INTEGER');
   addTicketColumn('reopened_at', 'INTEGER');
   addTicketColumn('portfolio_consent', 'INTEGER');
-  addTicketColumn('review_window_until', 'INTEGER');
   if (!ticketColumns.includes('number')) {
     addTicketColumn('number', 'INTEGER');
     // Number the tickets that already exist, per server, in the order they were opened.

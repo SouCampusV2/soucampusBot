@@ -8,6 +8,7 @@ import { findBuilderThreadId, rememberBuilderThread } from '../../modules/conver
 import { closeDiscussionButtonRow, ticketLabel } from '../../embeds/templates.js';
 import { replyError } from '../../utils/replies.js';
 import { logger } from '../../utils/logger.js';
+import { isOrderClient, orderClientIds } from '../../modules/tickets/orderClients.js';
 
 function addBuilder(thread, freelancerId, ticketId) {
   return thread.members.add(freelancerId).catch((err) =>
@@ -27,8 +28,8 @@ export async function handleContactFreelancer(interaction, parts) {
     await interaction.reply({ content: 'Ticket not found.', flags: MessageFlags.Ephemeral });
     return;
   }
-  if (ticket.client_id !== interaction.user.id) {
-    await interaction.reply({ content: 'Only the order creator can use this button.', flags: MessageFlags.Ephemeral });
+  if (!isOrderClient(ticket, interaction.user.id)) {
+    await interaction.reply({ content: 'Only a client of this order can use this button.', flags: MessageFlags.Ephemeral });
     return;
   }
   const clientChannel = ticket.client_channel_id
@@ -70,7 +71,8 @@ export async function handleContactFreelancer(interaction, parts) {
     const row = closeDiscussionButtonRow(ticketId, thread.id);
     await thread.send({
       content:
-        `🔒 Private thread for order ${ticketLabel(ticket)}: <@${ticket.client_id}> and <@${freelancerId}> can talk here freely. Close it when you are done.`,
+        // A mention adds the person to the private thread: every client of the order is in.
+        `🔒 Private thread for order ${ticketLabel(ticket)}: ${orderClientIds(ticket).map((id) => `<@${id}>`).join(' ')} and <@${freelancerId}> can talk here freely. Close it when you are done.`,
       components: [row],
     });
     rememberBuilderThread(ticketId, freelancerId, thread.id);

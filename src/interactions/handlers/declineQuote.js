@@ -9,6 +9,7 @@ import { getProposalById, declineProposal } from '../../modules/proposals/Propos
 import { DECLINE_REASON_LABELS, quoteDeclinedEmbed } from '../../embeds/templates.js';
 import { replyError } from '../../utils/replies.js';
 import { logger } from '../../utils/logger.js';
+import { isOrderClient } from '../../modules/tickets/orderClients.js';
 
 export async function handleDeclineQuote(interaction, parts) {
   const ticketId = parts[1];
@@ -23,8 +24,8 @@ export async function handleDeclineQuote(interaction, parts) {
     await interaction.reply({ content: 'Ticket not found.', flags: MessageFlags.Ephemeral });
     return;
   }
-  if (ticket.client_id !== interaction.user.id) {
-    await interaction.reply({ content: 'Only the order creator can use this button.', flags: MessageFlags.Ephemeral });
+  if (!isOrderClient(ticket, interaction.user.id)) {
+    await interaction.reply({ content: 'Only a client of this order can use this button.', flags: MessageFlags.Ephemeral });
     return;
   }
   const proposal = getProposalById(proposalId);

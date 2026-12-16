@@ -10,6 +10,7 @@
 import { run, get } from '../../core/Database.js';
 import { logger } from '../../utils/logger.js';
 import { ticketEvents } from './events.js';
+import { isOrderClient } from './orderClients.js';
 
 export const STATUS = {
   FORM: 'form', // order: client is filling the form
@@ -153,7 +154,7 @@ const CLIENT_CLOSABLE = {
 export function closeRefusal(ticket, userId, isManager) {
   if (ticket.status === STATUS.CLOSED) return 'This ticket is already closed.';
   if (isManager) return null;
-  if (ticket.client_id !== userId) return 'Only the ticket owner or a manager can close this ticket.';
+  if (!isOrderClient(ticket, userId)) return 'Only a client of this ticket or a manager can close it.';
   if (!(CLIENT_CLOSABLE[ticket.type] ?? []).includes(ticket.status)) {
     return 'A freelancer is working on this order — ask a manager to close it.';
   }

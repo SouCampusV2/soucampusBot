@@ -17,6 +17,7 @@ import { getSetting } from '../../core/GuildConfig.js';
 import { ticketEvents } from '../tickets/events.js';
 import { getTicketById } from '../tickets/TicketRepository.js';
 import { STATUS } from '../tickets/TicketStatus.js';
+import { orderClientIds } from '../tickets/orderClients.js';
 import { logger } from '../../utils/logger.js';
 
 /** Highest first. */
@@ -104,8 +105,7 @@ export function addTicketMember(ticketId, userId, addedBy) {
  * @returns {string[]}
  */
 export function orderClients(ticket) {
-  const invited = query('SELECT user_id FROM ticket_members WHERE ticket_id = ?', [ticket.id]).map((r) => r.user_id);
-  return [...new Set([ticket.client_id, ...invited])].filter((id) => id && id !== ticket.assigned_freelancer_id);
+  return orderClientIds(ticket);
 }
 
 /** Paid orders and their total for one person on one server. */

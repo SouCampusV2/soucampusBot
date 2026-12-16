@@ -42,6 +42,7 @@ import { replyError } from '../../../utils/replies.js';
 import { logger } from '../../../utils/logger.js';
 import { pingStaff } from '../../../utils/notify.js';
 import { ChannelType, MessageFlags, PermissionFlagsBits } from 'discord.js';
+import { isOrderClient } from '../orderClients.js';
 
 const ephemeral = (content) => ({ content, flags: MessageFlags.Ephemeral });
 
@@ -286,7 +287,7 @@ export async function handleSubmitOrder(interaction, parts) {
   const ticket = ticketId ? getTicketById(ticketId) : undefined;
   if (!(await ensureTicketClientOrManager(interaction, ticket))) return;
   // A manager may submit an unfinished order: they are taking it over (owner, 12.12).
-  const byStaff = ticket.client_id !== interaction.user.id && isManagerOrAdmin(interaction.member);
+  const byStaff = !isOrderClient(ticket, interaction.user.id) && isManagerOrAdmin(interaction.member);
   const missing = missingOrderFields(getTicketFields(ticketId));
   if (missing.length && !byStaff) {
     await interaction.reply(

@@ -1,5 +1,5 @@
 /**
- * Review repository — DB access for reviews. One review per ticket.
+ * Review repository — DB access for reviews. One review per client of a ticket.
  */
 
 import { run, get } from '../../core/Database.js';
@@ -11,6 +11,16 @@ import { randomBytes } from 'crypto';
  */
 export function getReviewByTicketId(ticketId) {
   return get('SELECT * FROM reviews WHERE ticket_id = ?', [ticketId]);
+}
+
+/**
+ * An order with several clients gets one review from each (owner, 16.12).
+ * @param {string} ticketId
+ * @param {string} clientId
+ * @returns {object | undefined}
+ */
+export function getReviewByTicketAndClient(ticketId, clientId) {
+  return get('SELECT * FROM reviews WHERE ticket_id = ? AND client_id = ?', [ticketId, clientId]);
 }
 
 /**

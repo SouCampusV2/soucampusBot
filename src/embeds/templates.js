@@ -1115,17 +1115,21 @@ function reviewExampleText() {
  * Message 1 of 2 after Mark as Complete: the build is ready, write your review in the reviews
  * channel within 2 days — name, stars, comment, screenshot optional. With Close ticket.
  * @param {{ id: string, guild_id: string, client_id: string }} ticket
- * @param {{ channelId: string, until: number } | null} window - null when no reviews channel is set
+ * @param {{ channelId: string, until: number, clientIds?: string[] } | null} window - null when no reviews channel is set
  */
 export function reviewRequestPayload(ticket, window) {
+  const clientIds = window?.clientIds?.length ? window.clientIds : [ticket.client_id];
+  const several = clientIds.length > 1;
+  const who = clientIds.map((id) => `<@${id}>`).join(', ');
   const card = new ContainerBuilder().setAccentColor(brandColor(ticket.guild_id));
-  card.addTextDisplayComponents(text(`🎉 **Your build is ready, <@${ticket.client_id}>!** Thanks for ordering with SouCampus.`));
+  card.addTextDisplayComponents(text(`🎉 **Your build is ready, ${who}!** Thanks for ordering with SouCampus.`));
   if (window) {
     const until = Math.floor(window.until / 1000);
     card.addSeparatorComponents(divider());
     card.addTextDisplayComponents(
       text(
         `**⭐ Leave a review in <#${window.channelId}>** — the channel is open for you until <t:${until}:f> (<t:${until}:R>).\n` +
+          (several ? '**Each of you** can leave your own review. ' : '') +
           'Write **one message**:\n' +
           '1. Your rating and stars — e.g. `5 / 5` and `:star:` five times → 5 / 5 ⭐⭐⭐⭐⭐\n' +
           '2. A few words about the build and how it went\n' +
@@ -1137,7 +1141,7 @@ export function reviewRequestPayload(ticket, window) {
   card.addSeparatorComponents(divider());
   card.addTextDisplayComponents(text('-# When you are done, you can close the ticket.'));
   card.addActionRowComponents(closeTicketButtonRow(ticket.id));
-  return { ...v2(card), allowedMentions: { users: [ticket.client_id] } };
+  return { ...v2(card), allowedMentions: { users: clientIds } };
 }
 
 /**

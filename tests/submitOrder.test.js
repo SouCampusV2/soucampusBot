@@ -87,7 +87,7 @@ test('only the client can submit', async () => {
   await finish(s);
   const i = as(s, fakeMember(s.guild));
   await handleSubmitOrder(i, ['submit_order', s.ticketId]);
-  assert.match(answerText(i), /only the client/i);
+  assert.match(answerText(i), /only a client of this order/i);
   assert.equal(getTicketById(s.ticketId).status, 'form');
 });
 

@@ -76,10 +76,10 @@ test('a stranger cannot press the form buttons or submit', async () => {
   const s = setup('g-over-stranger');
   const finish = as(s, s.stranger);
   await handleOrderFinish(finish, ['order_finish', s.ticketId]);
-  assert.match(answerText(finish), /only the client/i);
+  assert.match(answerText(finish), /only a client of this order/i);
   const submit = as(s, s.stranger);
   await handleSubmitOrder(submit, ['submit_order', s.ticketId]);
-  assert.match(answerText(submit), /only the client/i);
+  assert.match(answerText(submit), /only a client of this order/i);
   assert.equal(getTicketById(s.ticketId).status, 'form');
 });
 

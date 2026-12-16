@@ -5,6 +5,7 @@
 import { MessageFlags, PermissionFlagsBits } from 'discord.js';
 import { ROLES } from '../constants.js';
 import { getSetting } from '../core/GuildConfig.js';
+import { isOrderClient } from '../modules/tickets/orderClients.js';
 
 /**
  * Check if member has a role by name.
@@ -35,8 +36,8 @@ export function getRoleByName(guild, roleName) {
  * @returns {Promise<boolean>}
  */
 export async function ensureTicketClient(interaction, ticket) {
-  if (ticket?.client_id === interaction.user.id) return true;
-  await interaction.reply({ content: 'Only the client who opened this order can do that.', flags: MessageFlags.Ephemeral });
+  if (isOrderClient(ticket, interaction.user.id)) return true;
+  await interaction.reply({ content: 'Only a client of this order can do that.', flags: MessageFlags.Ephemeral });
   return false;
 }
 
@@ -46,8 +47,8 @@ export async function ensureTicketClient(interaction, ticket) {
  * @returns {Promise<boolean>}
  */
 export async function ensureTicketClientOrManager(interaction, ticket) {
-  if (ticket?.client_id === interaction.user.id || isManagerOrAdmin(interaction.member)) return true;
-  await interaction.reply({ content: 'Only the client who opened this order or a manager can do that.', flags: MessageFlags.Ephemeral });
+  if (isOrderClient(ticket, interaction.user.id) || isManagerOrAdmin(interaction.member)) return true;
+  await interaction.reply({ content: 'Only a client of this order or a manager can do that.', flags: MessageFlags.Ephemeral });
   return false;
 }
 

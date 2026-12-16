@@ -9,6 +9,7 @@
 
 import { getTicketById } from '../tickets/TicketRepository.js';
 import { STATUS } from '../tickets/TicketStatus.js';
+import { isOrderClient } from '../tickets/orderClients.js';
 import {
   getConversation,
   addConversationMessage,
@@ -28,7 +29,7 @@ import { logger } from '../../utils/logger.js';
 export function startRefusal(member, ticket) {
   if (ticket?.type !== 'order' || !ticket.client_channel_id) return 'Order not found.';
   if (ticket.status !== STATUS.OPEN) return 'This order is no longer open for questions.';
-  if (member.id === ticket.client_id) return 'This is your own order.';
+  if (isOrderClient(ticket, member.id)) return 'This is your own order.';
   if (!isBuilder(member) && !isManagerOrAdmin(member)) return 'Only builders can message the client.';
   return null;
 }
@@ -39,7 +40,7 @@ export function startRefusal(member, ticket) {
  * @returns {'client' | 'builder' | null}
  */
 export function speakerRole(member, ticket, conversation) {
-  if (member.id === ticket.client_id) return 'client';
+  if (isOrderClient(ticket, member.id)) return 'client';
   if (member.id === conversation.freelancer_id) return 'builder';
   return null;
 }

@@ -7,6 +7,7 @@ import { getTicketById } from '../../modules/tickets/TicketRepository.js';
 import { isManagerOrAdmin, isBuilder } from '../../utils/permissions.js';
 import { replyError } from '../../utils/replies.js';
 import { logger } from '../../utils/logger.js';
+import { isOrderClient } from '../../modules/tickets/orderClients.js';
 
 export async function handleCloseDiscussion(interaction, parts) {
   const ticketId = parts[1];
@@ -20,7 +21,7 @@ export async function handleCloseDiscussion(interaction, parts) {
   const ticket = getTicketById(ticketId);
   const member = interaction.member;
   const allowed =
-    ticket && (ticket.client_id === interaction.user.id || isBuilder(member) || isManagerOrAdmin(member));
+    ticket && (isOrderClient(ticket, interaction.user.id) || isBuilder(member) || isManagerOrAdmin(member));
   if (!allowed) {
     await interaction.reply({
       content: 'Only the client, the builders and managers can close this discussion.',

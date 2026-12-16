@@ -6,12 +6,13 @@
 import { MessageFlags } from 'discord.js';
 import { getTicketById } from '../../modules/tickets/TicketRepository.js';
 import { STATUS } from '../../modules/tickets/TicketStatus.js';
-import { getReviewByTicketId, createReview } from '../../modules/reviews/ReviewRepository.js';
+import { getReviewByTicketAndClient, createReview } from '../../modules/reviews/ReviewRepository.js';
 import { reviewEmbed } from '../../embeds/templates.js';
 import { getSetting } from '../../core/GuildConfig.js';
 import { ticketEvents } from '../../modules/tickets/events.js';
 import { replyError } from '../../utils/replies.js';
 import { logger } from '../../utils/logger.js';
+import { isOrderClient } from '../../modules/tickets/orderClients.js';
 
 export async function handleSubmitReviewModal(interaction, parts) {
   const ticketId = parts[1];
@@ -20,7 +21,7 @@ export async function handleSubmitReviewModal(interaction, parts) {
     return;
   }
   const ticket = getTicketById(ticketId);
-  if (!ticket || ticket.client_id !== interaction.user.id) {
+  if (!ticket || !isOrderClient(ticket, interaction.user.id)) {
     await interaction.reply({ content: 'Ticket not found or you are not the client.', flags: MessageFlags.Ephemeral });
     return;
   }
@@ -36,7 +37,7 @@ export async function handleSubmitReviewModal(interaction, parts) {
   }
   // Check and insert stay in one synchronous block (no await between them), so a
   // double submit cannot slip a second review in — see docs/ARCHITECTURE.md → "Races".
-  if (getReviewByTicketId(ticketId)) {
+  if (getReviewByTicketAndClient(ticketId, interaction.user.id)) {
     await interaction.reply({ content: 'You have already reviewed this order. Thank you!', flags: MessageFlags.Ephemeral });
     return;
   }
@@ -44,7 +45,7 @@ export async function handleSubmitReviewModal(interaction, parts) {
   try {
     const { id: reviewId } = createReview({
       ticketId,
-      clientId: ticket.client_id,
+      clientId: interaction.user.id,
       freelancerId: ticket.assigned_freelancer_id || '',
       rating,
       comment,

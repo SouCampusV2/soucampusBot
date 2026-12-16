@@ -23,7 +23,6 @@ CREATE TABLE IF NOT EXISTS tickets (
   stale_reminded_at INTEGER,       -- epoch ms of the "your form is not finished" reminder (hygiene)
   reopened_at INTEGER,             -- epoch ms of the last /reopen: the hygiene clock starts again from it
   portfolio_consent INTEGER,       -- client allowed showing the build on the website: 1 yes, 0 no, NULL not asked/answered
-  review_window_until INTEGER,     -- epoch ms: the client may post in the reviews channel until then (NULL = no window)
   created_at TEXT DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -107,6 +106,16 @@ CREATE TABLE IF NOT EXISTS conversation_messages (
 
 -- People a manager added to a ticket with /invite (a co-owner, the person who pays).
 -- They count as clients of the order for client tiers.
+-- After Mark as Complete each client of the order may post one review in the reviews channel
+-- until `until` (epoch ms). The row goes when they post or when the time runs out.
+CREATE TABLE IF NOT EXISTS review_windows (
+  ticket_id TEXT NOT NULL,
+  guild_id TEXT NOT NULL,
+  user_id TEXT NOT NULL,
+  until INTEGER NOT NULL,
+  PRIMARY KEY (ticket_id, user_id)
+);
+
 CREATE TABLE IF NOT EXISTS ticket_members (
   ticket_id TEXT NOT NULL,
   user_id TEXT NOT NULL,

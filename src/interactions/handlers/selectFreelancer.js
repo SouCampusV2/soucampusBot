@@ -9,6 +9,7 @@ import { getProposalsByTicketId, acceptProposal } from '../../modules/proposals/
 import { confirmPaymentButtonRow } from '../../embeds/templates.js';
 import { replyError } from '../../utils/replies.js';
 import { logger } from '../../utils/logger.js';
+import { isOrderClient } from '../../modules/tickets/orderClients.js';
 
 export async function handleSelectFreelancer(interaction, parts) {
   const ticketId = parts[1];
@@ -22,8 +23,8 @@ export async function handleSelectFreelancer(interaction, parts) {
     await interaction.reply({ content: 'Ticket not found.', flags: MessageFlags.Ephemeral });
     return;
   }
-  if (ticket.client_id !== interaction.user.id) {
-    await interaction.reply({ content: 'Only the client can select a freelancer.', flags: MessageFlags.Ephemeral });
+  if (!isOrderClient(ticket, interaction.user.id)) {
+    await interaction.reply({ content: 'Only a client of this order can select a freelancer.', flags: MessageFlags.Ephemeral });
     return;
   }
   const proposals = getProposalsByTicketId(ticketId);

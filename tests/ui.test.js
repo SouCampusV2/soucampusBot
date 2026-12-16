@@ -11,9 +11,12 @@ function jsFiles(dir) {
   });
 }
 
-test('everything users see is in English: no Cyrillic anywhere in src/', () => {
+// The one exception: the Russian staff commands card (owner, 16.12) — staff only, never clients.
+const CYRILLIC_ALLOWED = ['staffCommandsRu.js'];
+
+test('everything users see is in English: no Cyrillic anywhere in src/ (except the Russian staff card)', () => {
   const offenders = [];
-  for (const file of jsFiles('src')) {
+  for (const file of jsFiles('src').filter((f) => !CYRILLIC_ALLOWED.some((name) => f.endsWith(name)))) {
     readFileSync(file, 'utf-8').split('\n').forEach((line, n) => {
       if (/[А-Яа-яЁё]/.test(line)) offenders.push(`${file}:${n + 1}: ${line.trim()}`);
     });

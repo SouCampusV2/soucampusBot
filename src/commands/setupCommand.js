@@ -122,7 +122,7 @@ export const setupCommandData = new SlashCommandBuilder()
     s.setName('info').setDescription('Post the "Welcome to SouCampus Builds" card, or update ours in place')
       .addChannelOption((o) => o.setName('channel').setDescription('Channel (defaults to the last one used, else here)').addChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement)))
   .addSubcommand((s) =>
-    s.setName('commands').setDescription('Post the staff commands card (all commands, grouped), or update ours in place')
+    s.setName('commands').setDescription('Post the staff commands cards (English + Russian), or update ours in place')
       .addChannelOption((o) => o.setName('channel').setDescription('A staff channel (defaults to the last one used, else here)').addChannelTypes(ChannelType.GuildText)))
   .addSubcommand((s) => {
     s.setName('notifications').setDescription('Post the ping-roles card (buttons members press), or update ours in place')
@@ -243,11 +243,17 @@ export async function handleSetupCommand(interaction) {
         await interaction.deferReply({ flags: MessageFlags.Ephemeral });
         const channel = await cardChannel(interaction, 'channel_commands');
         const result = await upsertCard(channel, {
-          payload: getCommandsPayload(guildId),
+          payload: getCommandsPayload(guildId, 'en'),
           channelKey: 'channel_commands',
           messageKey: 'commands_message_id',
         });
-        await interaction.editReply({ content: `✅ Commands card ${result} in <#${channel.id}>. Keep that channel staff-only.` });
+        // The same card in Russian, right under it (owner, 16.12: quicker to read for him).
+        await upsertCard(channel, {
+          payload: getCommandsPayload(guildId, 'ru'),
+          channelKey: 'channel_commands_ru',
+          messageKey: 'commands_ru_message_id',
+        });
+        await interaction.editReply({ content: `✅ Commands cards (English + Russian) ${result} in <#${channel.id}>. Keep that channel staff-only.` });
         return;
       }
       case 'notifications': {

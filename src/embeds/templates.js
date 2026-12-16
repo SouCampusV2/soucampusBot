@@ -38,6 +38,9 @@ import {
 import { getSetting } from '../core/GuildConfig.js';
 import { TIERS } from '../modules/clients/ClientTiers.js';
 import { estimateOrder, formatEstimate } from '../utils/pricing.js';
+import { STAFF_COMMANDS_RU, STAFF_COMMANDS_RU_CARD } from './staffCommandsRu.js';
+
+export { STAFF_COMMANDS_RU };
 
 const EMBED_COLOR = 0x5865f2; // Discord blurple / brand (default)
 
@@ -346,7 +349,7 @@ export function clientRolesText(guildId) {
 /** Staff commands, grouped — the commands card (/setup commands). [title, [[command, what it does]]] */
 export const STAFF_COMMANDS = [
   ['🧭 Two ways an order goes', [
-    ['You build it yourself', '1) in the ticket: `/take price:€…` (works even if the client did not finish the form) → 2) the client pays (`/paylink` gives them a Pay button) → 3) press **Confirm Payment** — it is right in the ticket → 4) build delivered: press **Mark as Complete**, also in the ticket → 5) the client leaves a review and closes the ticket. No quote channel at all.'],
+    ['You build it yourself', '1) in the ticket: `/take price:€…` (works even if the client did not finish the form) → 2) the client pays (`/paylink` gives them a Pay button) → 3) press **Confirm Payment** — it is right in the ticket → 4) build delivered: press **Mark as Complete**, also in the ticket → 5) the bot asks the clients for a review (reviews channel + Trustpilot). No quote channel at all.'],
     ['Builders quote it', 'The client presses Submit order → a quote channel opens for builders → the client accepts a quote → Confirm Payment and Mark as Complete are in that quote channel.'],
   ]],
   ['🧱 Running an order', [
@@ -359,7 +362,11 @@ export const STAFF_COMMANDS = [
     ['Close ticket (button)', 'The channel becomes read-only and is deleted in 48 hours. The client gets a transcript.'],
     ['Keep archived (button)', 'Under the "closed" message: keep the channel forever instead of deleting it.'],
     ['/reopen', 'Undo Close ticket: back to the stage it had reached, not deleted, the client can write again.'],
-    ['/askreview', 'Finished order: send the review messages again (Discord + Trustpilot), clients get 2 more days in reviews.'],
+  ]],
+  ['⭐ Reviews', [
+    ['After Mark as Complete', 'Every client of the order gets 2 messages (write in the reviews channel + Trustpilot) and may post ONE message in the reviews channel for 2 days. The bot takes the right back after it.'],
+    ['/askreview', 'In a finished order\'s ticket: send those 2 messages again and give every client 2 more days.'],
+    ['/reviewpermission user: allow:', '`true` — one more message in the reviews channel (e.g. they deleted a review with a mistake); taken back right after it. `false` — take the right away now.'],
   ]],
   ['📊 Looking around', [
     ['/orders [status:]', 'Open tickets on this server, overdue first.'],
@@ -370,7 +377,7 @@ export const STAFF_COMMANDS = [
     ['/setup panel', 'Post the ticket panel, or update ours in place.'],
     ['/setup info · rules · notifications', 'Post or update the Welcome card, the rules, the ping-roles card.'],
     ['/setup commands', 'This card.'],
-    ['/setup links', 'Terms / Privacy links and the banner on the panel.'],
+    ['/setup links', 'Terms / Privacy / Trustpilot links and the banner on the panel.'],
   ]],
   ['⚙️ Setup (admins, rarely)', [
     ['/setup view', 'Everything that is configured right now.'],
@@ -384,20 +391,27 @@ export const STAFF_COMMANDS = [
   ]],
 ];
 
+const COMMANDS_CARD_TEXT = {
+  en: {
+    head: '# 🛠️ Bot commands for staff\nType `/` in a channel and pick the command. Only managers can run them — anyone else gets a refusal.',
+    foot: "-# Run order commands inside the order's ticket (or its quote channel).",
+    groups: STAFF_COMMANDS,
+  },
+  ru: STAFF_COMMANDS_RU_CARD,
+};
+
 /**
  * Commands card for a staff channel: every staff command, grouped, in plain words (owner, 12.12).
+ * /setup commands posts it twice: English, then Russian.
  * @param {string} guildId
+ * @param {'en' | 'ru'} [lang]
  */
-export function getCommandsPayload(guildId) {
+export function getCommandsPayload(guildId, lang = 'en') {
+  const { head, foot, groups } = COMMANDS_CARD_TEXT[lang] ?? COMMANDS_CARD_TEXT.en;
   const card = new ContainerBuilder()
     .setAccentColor(brandColor(guildId))
-    .addTextDisplayComponents(
-      new TextDisplayBuilder().setContent(
-        '# 🛠️ Bot commands for staff\n' +
-          'Type `/` in a channel and pick the command. Only managers can run them — anyone else gets a refusal.'
-      )
-    );
-  for (const [title, commands] of STAFF_COMMANDS) {
+    .addTextDisplayComponents(new TextDisplayBuilder().setContent(head));
+  for (const [title, commands] of groups) {
     card
       .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small))
       .addTextDisplayComponents(
@@ -406,7 +420,7 @@ export function getCommandsPayload(guildId) {
   }
   card
     .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small))
-    .addTextDisplayComponents(new TextDisplayBuilder().setContent("-# Run order commands inside the order's ticket (or its quote channel)."));
+    .addTextDisplayComponents(new TextDisplayBuilder().setContent(foot));
   return { components: [card], flags: MessageFlags.IsComponentsV2, allowedMentions: { parse: [] } };
 }
 

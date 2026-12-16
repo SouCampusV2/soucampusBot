@@ -13,7 +13,7 @@
 
 import { query, get, run } from '../../core/Database.js';
 import { getSetting } from '../../core/GuildConfig.js';
-import { getReviewByTicketAndClient, createReview } from './ReviewRepository.js';
+import { getReviewByTicketAndClient, createReview, updateReview } from './ReviewRepository.js';
 import { getTicketById } from '../tickets/TicketRepository.js';
 import { orderClientIds } from '../tickets/orderClients.js';
 import { ticketEvents } from '../tickets/events.js';
@@ -86,6 +86,60 @@ export async function sendReviewRequest(client, ticket, clientChannel) {
   return window;
 }
 
+/** Window id for a person allowed by hand with no order to tie it to. */
+const manualWindowId = (userId) => `manual:${userId}`;
+
+/**
+ * /reviewpermission allow:true — one more message in the reviews channel for this person (e.g.
+ * they made a mistake and deleted their review). Taken away again after their message, like
+ * after Mark as Complete; the usual 2 days are the safety net if they never write.
+ * Tied to `ticket` when given (the review then counts for that order), else to their latest
+ * finished order, else to nothing (the message is posted but not counted in /stats).
+ * @param {import('discord.js').Client} client
+ * @param {string} guildId
+ * @param {string} userId
+ * @param {object | null} [ticket]
+ * @param {number} [now]
+ * @returns {Promise<{ channelId: string, until: number, ticketId: string | null } | null>} null when no reviews channel
+ */
+export async function grantReviewPermission(client, guildId, userId, ticket = null, now = Date.now()) {
+  const channelId = getSetting(guildId, 'channel_reviews');
+  const channel = channelId ? await client.channels.fetch(channelId).catch(() => null) : null;
+  if (!channel) return null;
+  const order =
+    ticket ??
+    get(
+      `SELECT t.id FROM tickets t
+       WHERE t.guild_id = ? AND t.type = 'order' AND t.completed_at IS NOT NULL
+         AND (t.client_id = ? OR EXISTS (SELECT 1 FROM ticket_members m WHERE m.ticket_id = t.id AND m.user_id = ?))
+       ORDER BY t.completed_at DESC LIMIT 1`,
+      [guildId, userId, userId]
+    );
+  const ticketId = order?.id ?? null;
+  const until = now + REVIEW_WINDOW_MS;
+  await channel.permissionOverwrites.edit(userId, WRITE, { reason: 'Review permission given by a manager' });
+  run('INSERT OR REPLACE INTO review_windows (ticket_id, guild_id, user_id, until) VALUES (?, ?, ?, ?)', [
+    ticketId ?? manualWindowId(userId),
+    guildId,
+    userId,
+    until,
+  ]);
+  return { channelId, until, ticketId };
+}
+
+/**
+ * /reviewpermission allow:false — take the right away now, whatever gave it.
+ * @param {import('discord.js').Client} client
+ * @param {string} guildId
+ * @param {string} userId
+ */
+export async function revokeReviewPermission(client, guildId, userId) {
+  run('DELETE FROM review_windows WHERE guild_id = ? AND user_id = ?', [guildId, userId]);
+  const channelId = getSetting(guildId, 'channel_reviews');
+  const channel = channelId ? await client.channels.fetch(channelId).catch(() => null) : null;
+  await channel?.permissionOverwrites.delete(userId, 'Review permission taken away by a manager');
+}
+
 /**
  * Take one client's write access away again.
  * @param {import('discord.js').Client} client
@@ -141,15 +195,22 @@ export async function handleReviewMessage(message) {
   const ticket = getTicketById(window.ticket_id);
   const rating = ratingFromStars(message.content);
   // Synchronous check + insert (no await between): two quick messages cannot both count.
-  if (ticket && rating && !getReviewByTicketAndClient(ticket.id, message.author.id)) {
-    createReview({
-      ticketId: ticket.id,
-      clientId: message.author.id,
-      freelancerId: ticket.assigned_freelancer_id || '',
-      rating,
-      comment: message.content.replace(/⭐|★/g, '').trim(),
-    });
-    ticketEvents.emit('review', { ticketId: ticket.id, guildId: ticket.guild_id, rating });
+  if (ticket && rating) {
+    const comment = message.content.replace(/⭐|★/g, '').trim();
+    const earlier = getReviewByTicketAndClient(ticket.id, message.author.id);
+    if (earlier) {
+      // Written again after /reviewpermission (the first one was deleted): the new text wins.
+      updateReview(earlier.id, { rating, comment });
+    } else {
+      createReview({
+        ticketId: ticket.id,
+        clientId: message.author.id,
+        freelancerId: ticket.assigned_freelancer_id || '',
+        rating,
+        comment,
+      });
+      ticketEvents.emit('review', { ticketId: ticket.id, guildId: ticket.guild_id, rating });
+    }
   }
   await closeReviewWindow(message.client, window);
   logger.info('Review posted in the reviews channel', { ticketId: window.ticket_id, rating });

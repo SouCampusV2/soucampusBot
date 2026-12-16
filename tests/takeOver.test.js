@@ -13,7 +13,7 @@ import { getTicketById } from '../src/modules/tickets/TicketRepository.js';
 import { reopenedStatus } from '../src/modules/tickets/TicketStatus.js';
 import { attachClientTiers, clientStats } from '../src/modules/clients/ClientTiers.js';
 import { transitionTicket } from '../src/modules/tickets/TicketStatus.js';
-import { getCommandsPayload, clientRolesText, STAFF_COMMANDS } from '../src/embeds/templates.js';
+import { getCommandsPayload, clientRolesText, STAFF_COMMANDS, STAFF_COMMANDS_RU } from '../src/embeds/templates.js';
 
 const pings = (channel) => channel.sent.filter((m) => typeof m.content === 'string' && m.content.startsWith('🔔'));
 
@@ -203,10 +203,16 @@ test('reopenedStatus follows what the order had reached', () => {
 
 test('the commands card lists every staff command, /reopen included', () => {
   const text = payloadText(getCommandsPayload('g-cards'));
-  for (const name of ['/take', '/paylink', '/invite', '/reopen', '/orders', '/stats', '/setup commands', '/setup notify']) {
+  const ru = payloadText(getCommandsPayload('g-cards', 'ru'));
+  for (const name of ['/take', '/paylink', '/invite', '/reopen', '/askreview', '/reviewpermission', '/orders', '/stats', '/setup commands', '/setup notify']) {
     assert.ok(text.includes(name), `${name} is on the card`);
+    assert.ok(ru.includes(name), `${name} is on the Russian card`);
   }
+  assert.match(ru, /Команды бота для персонала/);
   assert.ok(STAFF_COMMANDS.length >= 4);
+  // The two cards list the same commands, group by group.
+  assert.equal(STAFF_COMMANDS_RU.length, STAFF_COMMANDS.length);
+  STAFF_COMMANDS.forEach(([, rows], n) => assert.equal(STAFF_COMMANDS_RU[n][1].length, rows.length, `group ${n}`));
 });
 
 test('client roles block shows the thresholds the bot uses, role mentions when set', () => {
@@ -218,6 +224,8 @@ test('client roles block shows the thresholds the bot uses, role mentions when s
 });
 
 test('the commands card fits Discord\'s 4000-character limit for a Components V2 message', () => {
-  const total = STAFF_COMMANDS.flatMap(([title, rows]) => [title, ...rows.flat()]).join('').length;
-  assert.ok(total < 3600, `card text is ${total} characters`);
+  for (const groups of [STAFF_COMMANDS, STAFF_COMMANDS_RU]) {
+    const total = groups.flatMap(([title, rows]) => [title, ...rows.flat()]).join('').length;
+    assert.ok(total < 3600, `card text is ${total} characters`);
+  }
 });

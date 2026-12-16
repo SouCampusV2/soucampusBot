@@ -46,6 +46,15 @@ export function getFreelancerStats(freelancerId, guildId) {
 }
 
 /**
+ * A rewritten review (the client deleted theirs and got /reviewpermission): the new text wins.
+ * @param {string} reviewId
+ * @param {{ rating: number, comment: string }} data
+ */
+export function updateReview(reviewId, data) {
+  run('UPDATE reviews SET rating = ?, comment = ? WHERE id = ?', [data.rating, data.comment, reviewId]);
+}
+
+/**
  * @param {{ ticketId: string, clientId: string, freelancerId: string, rating: number, comment: string }} data
  * @returns {{ id: string }}
  */

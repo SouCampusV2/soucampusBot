@@ -11,6 +11,7 @@ import { setupCommandData, handleSetupCommand } from '../../commands/setupComman
 import { takeCommandData, handleTakeCommand, paylinkCommandData, handlePaylinkCommand } from '../../commands/takeCommand.js';
 import { reopenCommandData, handleReopenCommand } from '../../commands/reopenCommand.js';
 import { askReviewCommandData, handleAskReviewCommand } from '../../commands/askReviewCommand.js';
+import { reviewPermissionCommandData, handleReviewPermissionCommand } from '../../commands/reviewPermissionCommand.js';
 import { attachClientTiers } from '../clients/ClientTiers.js';
 import { attachQuoteChannelLock } from './QuoteChannelLock.js';
 import { rulesCommandData, handleRulesCommand } from '../../commands/rulesCommand.js';
@@ -96,7 +97,7 @@ async function postLegacyPanel(client) {
  * @param {import('discord.js').Client} client
  */
 async function registerSlashCommands(client) {
-  const commands = [inviteCommandData, setupCommandData, ordersCommandData, statsCommandData, rulesCommandData, takeCommandData, paylinkCommandData, reopenCommandData, askReviewCommandData];
+  const commands = [inviteCommandData, setupCommandData, ordersCommandData, statsCommandData, rulesCommandData, takeCommandData, paylinkCommandData, reopenCommandData, askReviewCommandData, reviewPermissionCommandData];
   const guildId = process.env.GUILD_ID;
   try {
     if (guildId) {
@@ -125,6 +126,7 @@ export function registerTicketModule(client) {
   registerCommandHandler('paylink', handlePaylinkCommand);
   registerCommandHandler('reopen', handleReopenCommand);
   registerCommandHandler('askreview', handleAskReviewCommand);
+  registerCommandHandler('reviewpermission', handleReviewPermissionCommand);
   registerHandler(PREFIX.CREATE_TICKET, handleCreateTicket);
   registerHandler(PREFIX.NOTIFY_ROLE, handleNotifyRole);
   registerHandler(PREFIX.SELECT_TICKET_TYPE, handleSelectTicketType);

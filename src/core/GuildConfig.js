@@ -62,6 +62,8 @@ export const SETTINGS = {
   channel_free_files: { column: 'channel_free_files', env: null },
   channel_commands: { column: 'channel_commands', env: null },
   commands_message_id: { column: 'commands_message_id', env: null },
+  channel_commands_ru: { column: 'channel_commands_ru', env: null },
+  commands_ru_message_id: { column: 'commands_ru_message_id', env: null },
 };
 
 /** In-memory cache: guildId -> config row. Invalidated on write. */

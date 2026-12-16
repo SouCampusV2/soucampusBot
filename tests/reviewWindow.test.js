@@ -12,6 +12,7 @@ import { isOrderClient } from '../src/modules/tickets/orderClients.js';
 import { closeRefusal } from '../src/modules/tickets/TicketStatus.js';
 import { ensureTicketClient } from '../src/utils/permissions.js';
 import { handleAskReviewCommand } from '../src/commands/askReviewCommand.js';
+import { handleReviewPermissionCommand } from '../src/commands/reviewPermissionCommand.js';
 import { REVIEW_WINDOW_MS } from '../src/constants.js';
 
 function setup(guildId, { trustpilot = 'https://www.trustpilot.com/review/soucampus.online' } = {}) {
@@ -189,4 +190,58 @@ test('/askreview: refused to a non-manager and on an unfinished order', async ()
   const early = await askReview(s, s.manager);
   assert.match(answerText(early), /not complete yet/);
   assert.equal(s.clientChannel.sent.length, 0);
+});
+
+/** /reviewpermission user: allow: as typed in `channel`. */
+async function reviewPermission(s, member, user, allow, channel = s.clientChannel) {
+  const i = fakeInteraction({ client: s.discord, member, guild: s.guild, channel });
+  i.channelId = channel.id;
+  i.guildId = s.guild.id;
+  i.options = { getUser: () => ({ id: user.id, bot: false }), getBoolean: () => allow };
+  await handleReviewPermissionCommand(i);
+  return i;
+}
+
+test('/reviewpermission true: one more message after a deleted review; the rewrite replaces the review', async () => {
+  const s = setup('g-rw-perm');
+  await complete(s);
+  await handleReviewMessage(post(s, '5 / 5 ⭐⭐⭐⭐⭐ Typo in thsi'));
+  assert.ok(!s.reviews.overwrites.some((o) => o.target === s.client.id), 'right taken after the first message');
+
+  const i = await reviewPermission(s, s.manager, s.client, true);
+  assert.equal(i.calls[0].kind, 'deferReply', 'answers first (3-second rule)');
+  assert.ok(s.reviews.overwrites.some((o) => o.target === s.client.id), 'may write again');
+
+  await handleReviewMessage(post(s, '5 / 5 ⭐⭐⭐⭐⭐ Fixed text'));
+  assert.ok(!s.reviews.overwrites.some((o) => o.target === s.client.id), 'taken back after the second message');
+  const review = getReviewByTicketAndClient(s.ticketId, s.client.id);
+  assert.match(review.comment, /Fixed text/, 'the new text replaced the old one');
+  // A third message is not a review any more.
+  assert.equal(await handleReviewMessage(post(s, 'one more')), false);
+});
+
+test('/reviewpermission works outside the ticket too — tied to their latest finished order', async () => {
+  const s = setup('g-rw-perm-away');
+  await complete(s);
+  await handleReviewMessage(post(s, '⭐⭐⭐ first'));
+  const elsewhere = fakeChannel(s.guild);
+  await reviewPermission(s, s.manager, s.client, true, elsewhere);
+  await handleReviewMessage(post(s, '⭐⭐⭐⭐ second'));
+  assert.equal(getReviewByTicketAndClient(s.ticketId, s.client.id).rating, 4);
+});
+
+test('/reviewpermission false takes the right away now', async () => {
+  const s = setup('g-rw-perm-off');
+  await complete(s);
+  await reviewPermission(s, s.manager, s.client, false);
+  assert.ok(!s.reviews.overwrites.some((o) => o.target === s.client.id));
+  assert.equal(getReviewWindows(s.ticketId).length, 0);
+  assert.equal(await handleReviewMessage(post(s, '⭐⭐⭐⭐⭐')), false);
+});
+
+test('/reviewpermission is refused to a non-manager', async () => {
+  const s = setup('g-rw-perm-denied');
+  const i = await reviewPermission(s, s.client, s.client, true);
+  assert.match(answerText(i), /Only managers/);
+  assert.ok(!s.reviews.overwrites.some((o) => o.target === s.client.id));
 });

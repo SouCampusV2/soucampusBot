@@ -97,6 +97,13 @@ export function confirmTicketButtonRow(type) {
 const SITE_URL = 'https://soucampus.online';
 const DEFAULT_TERMS_URL = `${SITE_URL}/terms`;
 const DEFAULT_PRIVACY_URL = `${SITE_URL}/privacy`;
+/** SouCampus on Trustpilot (owner, 16.12). /setup links trustpilot: overrides it per server. */
+export const DEFAULT_TRUSTPILOT_URL = 'https://www.trustpilot.com/review/soucampus.online';
+
+/** Trustpilot page for this server: the saved one, else SouCampus's. */
+export function trustpilotUrl(guildId) {
+  return getSetting(guildId, 'trustpilot_url') || DEFAULT_TRUSTPILOT_URL;
+}
 
 /** One panel section: text on the left, its own button on the right. */
 function panelSection(text, customId, label, style) {
@@ -283,6 +290,7 @@ export function getInfoPayload(guildId) {
           `🛒 ${ch('channel_premade', 'premade builds')} — ready-made maps from our shop\n` +
           `🎁 ${ch('channel_free', 'free builds')} — our free maps: screenshots, open to everyone\n` +
           `📦 ${ch('channel_free_files', 'free builds files')} — the downloads, for verified members\n` +
+          `⭐ ${ch('channel_reviews', 'reviews')} — what our clients say\n` +
           `📣 ${ch('channel_announcements', 'announcements')} — studio news\n` +
           `🔔 ${ch('channel_notifications', 'notifications')} — pick what you want to be pinged about`
       ),
@@ -293,7 +301,12 @@ export function getInfoPayload(guildId) {
           `**3.** Stay on this server — you get the **Verified** role and ${ch('channel_free_files', 'the files channel')} opens ` +
           '(it can take a couple of minutes). Free maps on the site work the same way: linked and on the server.'
       ),
-      new TextDisplayBuilder().setContent(clientRolesText(guildId))
+      new TextDisplayBuilder().setContent(clientRolesText(guildId)),
+      new TextDisplayBuilder().setContent(
+        '### ⭐ Reviews\n' +
+          `Read what clients say in ${ch('channel_reviews', 'reviews')} and on [Trustpilot](${trustpilotUrl(guildId)}). ` +
+          'Ordered from us? Leave yours on Trustpilot — in your own words, any length.'
+      )
     )
     .addSeparatorComponents(new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small))
     .addTextDisplayComponents(new TextDisplayBuilder().setContent('-# Follow us — new builds show up there first. 🌸'))
@@ -301,6 +314,7 @@ export function getInfoPayload(guildId) {
       new ActionRowBuilder().addComponents(
         linkButton('Website', SITE_URL),
         linkButton('Marketplace', `${SITE_URL}/marketplace`),
+        linkButton('Trustpilot', trustpilotUrl(guildId)),
         ...SITE_SOCIALS.slice(0, 2).map((s) => linkButton(s.label, s.url))
       ),
       new ActionRowBuilder().addComponents(...SITE_SOCIALS.slice(2).map((s) => linkButton(s.label, s.url)))
@@ -1085,14 +1099,16 @@ export function leaveReviewButtonRow(ticketId) {
 export const REVIEW_EXAMPLE = {
   name: 'Damian',
   stars: 5,
-  comment: '', // ← Damian's comment, word for word
+  comment:
+    'Really happy with my purchase! Everything went smoothly from start to finish, and the communication was great. ' +
+    'You can tell he really cares about what he does. I\'m very pleased with the result and will definitely be ' +
+    'coming back to him. Highly recommended! 😄',
 };
 
-/** The example as it would look in the channel, quoted. */
+/** The example as it looks in the channel (Damian, 14.12): author, "5 / 5 ⭐⭐⭐⭐⭐", comment. */
 function reviewExampleText() {
-  const lines = [`**${REVIEW_EXAMPLE.name}**`, '⭐'.repeat(REVIEW_EXAMPLE.stars)];
-  if (REVIEW_EXAMPLE.comment) lines.push(REVIEW_EXAMPLE.comment);
-  return lines.map((l) => `> ${l}`).join('\n');
+  const { name, stars, comment } = REVIEW_EXAMPLE;
+  return [`**${name}**`, `${stars} / 5 ${'⭐'.repeat(stars)}`, '', comment].map((l) => `> ${l}`).join('\n');
 }
 
 /**
@@ -1111,10 +1127,9 @@ export function reviewRequestPayload(ticket, window) {
       text(
         `**⭐ Leave a review in <#${window.channelId}>** — the channel is open for you until <t:${until}:f> (<t:${until}:R>).\n` +
           'Write **one message**:\n' +
-          '1. Your name\n' +
-          '2. Stars, 1 to 5 — type `:star:` and pick ⭐, e.g. ⭐⭐⭐⭐⭐\n' +
-          '3. A few words about the build and how it went\n' +
-          '4. *Optional:* a screenshot of the build — with shaders if you have them\n\n' +
+          '1. Your rating and stars — e.g. `5 / 5` and `:star:` five times → 5 / 5 ⭐⭐⭐⭐⭐\n' +
+          '2. A few words about the build and how it went\n' +
+          '3. *Optional:* a screenshot of the build — with shaders if you have them\n\n' +
           `**Example:**\n${reviewExampleText()}`
       )
     );

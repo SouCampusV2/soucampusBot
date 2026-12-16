@@ -26,11 +26,14 @@ const WRITE = {
 };
 
 /**
- * Rating from the stars in a review: "⭐⭐⭐⭐⭐" → 5. Only ⭐ / ★ count (":star:" arrives as ⭐).
+ * Rating from a review: "4 / 5" → 4, else the stars: "⭐⭐⭐⭐⭐" → 5 (":star:" arrives as ⭐).
  * @param {string} content
  * @returns {number | null} 1–5, or null when there are no stars
  */
 export function ratingFromStars(content) {
+  // "5 / 5" written out wins (Damian's format); otherwise count the stars.
+  const written = (content ?? '').match(/\b([1-5])\s*\/\s*5\b/);
+  if (written) return Number(written[1]);
   const n = (content ?? '').match(/⭐|★/g)?.length ?? 0;
   return n ? Math.min(n, 5) : null;
 }

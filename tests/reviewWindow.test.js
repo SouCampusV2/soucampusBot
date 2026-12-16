@@ -46,6 +46,8 @@ test('Mark as Complete sends the client exactly two messages: review in Discord 
   assert.match(discordReview, /⭐/);
   assert.match(discordReview, /screenshot/i);
   assert.match(discordReview, /Damian/);
+  assert.match(discordReview, /5 \/ 5/);
+  assert.match(discordReview, /Highly recommended/);
   assert.match(trustpilot, /trustpilot\.com/);
   // No website questions any more (the owner moves reviews to the site by hand).
   const ids = s.clientChannel.sent.flatMap(customIds);
@@ -53,10 +55,11 @@ test('Mark as Complete sends the client exactly two messages: review in Discord 
   assert.ok(ids.some((id) => id.startsWith('close_ticket')), 'close ticket stays');
 });
 
-test('without a Trustpilot link only the Discord review message is sent', async () => {
+test('Trustpilot works without /setup links — SouCampus page by default', async () => {
   const s = setup('g-rw-no-tp', { trustpilot: null });
   await complete(s);
-  assert.equal(s.clientChannel.sent.length, 1);
+  assert.equal(s.clientChannel.sent.length, 2);
+  assert.match(payloadText(s.clientChannel.sent[1]), /trustpilot\.com\/review\/soucampus\.online/);
 });
 
 test('Mark as Complete opens the reviews channel to the client for 2 days', async () => {
@@ -105,4 +108,5 @@ test('stars: counted up to 5, none → no rating', () => {
   assert.equal(ratingFromStars('⭐⭐⭐⭐⭐⭐'), 5);
   assert.equal(ratingFromStars('★★★'), 3);
   assert.equal(ratingFromStars('great job'), null);
+  assert.equal(ratingFromStars('4 / 5 ⭐⭐⭐⭐⭐'), 4);
 });

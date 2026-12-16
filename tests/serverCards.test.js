@@ -48,6 +48,7 @@ test('the information card links set-up channels, explains free builds and uses 
   assert.match(text, /soucampus\.online\/marketplace/);
   assert.match(text, /patreon\.com\/c\/SouCampus/);
   assert.match(text, /reddit\.com\/user\/SouCampus/);
+  assert.match(text, /trustpilot\.com\/review\/soucampus\.online/, "Trustpilot: link in Reviews + button");
 });
 
 test('/setup info posts once, then edits the same message in place', async () => {

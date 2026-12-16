@@ -8,8 +8,7 @@ import { getTicketById } from '../../modules/tickets/TicketRepository.js';
 import { STATUS, transitionTicket } from '../../modules/tickets/TicketStatus.js';
 import { isManagerOrAdmin } from '../../utils/permissions.js';
 import { archiveQuoteChannel } from '../../utils/channels.js';
-import { reviewRequestPayload, trustpilotPayload, trustpilotUrl } from '../../embeds/templates.js';
-import { openReviewWindow } from '../../modules/reviews/ReviewWindow.js';
+import { sendReviewRequest } from '../../modules/reviews/ReviewWindow.js';
 import { replyError } from '../../utils/replies.js';
 import { logger } from '../../utils/logger.js';
 
@@ -44,12 +43,7 @@ export async function handleMarkComplete(interaction, parts) {
     if (clientChannel) {
       // Exactly two messages for the client: the Discord review (2 days in the reviews channel)
       // and Trustpilot. Nothing about the website — the owner moves reviews there by hand.
-      const window = await openReviewWindow(interaction.client, ticket).catch((err) => {
-        logger.warn('Could not open the review window', { ticketId, error: err.message });
-        return null;
-      });
-      await clientChannel.send(reviewRequestPayload(ticket, window));
-      await clientChannel.send(trustpilotPayload(ticket.guild_id, trustpilotUrl(ticket.guild_id)));
+      await sendReviewRequest(interaction.client, ticket, clientChannel);
     }
     if (ticket.freelancer_channel_id) {
       const fc = await interaction.client.channels.fetch(ticket.freelancer_channel_id).catch(() => null);

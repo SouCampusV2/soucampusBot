@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { seedOrder, setSetting } from './helpers/db.js';
-import { fakeGuild, fakeMember, fakeRole, fakeChannel, fakeClient, fakeInteraction, payloadText, customIds } from './helpers/fakes.js';
+import { fakeGuild, fakeMember, fakeRole, fakeChannel, fakeClient, fakeInteraction, payloadText, customIds, answerText } from './helpers/fakes.js';
 import { handleMarkComplete } from '../src/interactions/handlers/markComplete.js';
 import { handleReviewMessage, sweepReviewWindows, ratingFromStars } from '../src/modules/reviews/ReviewWindow.js';
 import { getReviewByTicketId, getReviewByTicketAndClient } from '../src/modules/reviews/ReviewRepository.js';
@@ -11,6 +11,7 @@ import { getTicketById } from '../src/modules/tickets/TicketRepository.js';
 import { isOrderClient } from '../src/modules/tickets/orderClients.js';
 import { closeRefusal } from '../src/modules/tickets/TicketStatus.js';
 import { ensureTicketClient } from '../src/utils/permissions.js';
+import { handleAskReviewCommand } from '../src/commands/askReviewCommand.js';
 import { REVIEW_WINDOW_MS } from '../src/constants.js';
 
 function setup(guildId, { trustpilot = 'https://www.trustpilot.com/review/soucampus.online' } = {}) {
@@ -160,4 +161,32 @@ test('a team application stays the applicant’s alone, even with someone invite
   addTicketMember('app-1', 'friend', 'manager');
   assert.equal(isOrderClient(app, 'applicant'), true);
   assert.equal(isOrderClient(app, 'friend'), false);
+});
+
+/** /askreview as typed in the ticket channel. */
+function askReview(s, member) {
+  const i = fakeInteraction({ client: s.discord, member, guild: s.guild, channel: s.clientChannel });
+  i.channelId = s.clientChannel.id;
+  return handleAskReviewCommand(i).then(() => i);
+}
+
+test('/askreview: a manager sends the two review messages again on a finished order', async () => {
+  const s = setup('g-rw-ask');
+  await complete(s);
+  await handleReviewMessage(post(s, '5 / 5 ⭐⭐⭐⭐⭐', s.client.id)); // window used up
+  s.clientChannel.sent.length = 0;
+  const i = await askReview(s, s.manager);
+  assert.equal(i.calls[0].kind, 'deferReply', 'answers first (3-second rule)');
+  assert.equal(s.clientChannel.sent.length, 2);
+  assert.match(payloadText(s.clientChannel.sent[1]), /trustpilot/i);
+  assert.equal(getReviewWindows(s.ticketId).length, 1, 'the window is open again');
+});
+
+test('/askreview: refused to a non-manager and on an unfinished order', async () => {
+  const s = setup('g-rw-ask-denied');
+  const asClient = await askReview(s, s.client);
+  assert.match(answerText(asClient), /Only managers/);
+  const early = await askReview(s, s.manager);
+  assert.match(answerText(early), /not complete yet/);
+  assert.equal(s.clientChannel.sent.length, 0);
 });

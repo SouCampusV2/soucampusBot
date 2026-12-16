@@ -18,6 +18,7 @@ import { getTicketById } from '../tickets/TicketRepository.js';
 import { orderClientIds } from '../tickets/orderClients.js';
 import { ticketEvents } from '../tickets/events.js';
 import { REVIEW_WINDOW_MS } from '../../constants.js';
+import { reviewRequestPayload, trustpilotPayload, trustpilotUrl } from '../../embeds/templates.js';
 import { logger } from '../../utils/logger.js';
 
 /** What a client may do in the reviews channel while their window is open. */
@@ -66,6 +67,23 @@ export async function openReviewWindow(client, ticket, now = Date.now()) {
     ]);
   }
   return { channelId, until, clientIds };
+}
+
+/**
+ * The two messages a finished order gets — the Discord review (with the window opened for every
+ * client) and Trustpilot. Used by Mark as Complete and by /askreview (asking again).
+ * @param {import('discord.js').Client} client
+ * @param {object} ticket
+ * @param {import('discord.js').TextBasedChannel} clientChannel
+ */
+export async function sendReviewRequest(client, ticket, clientChannel) {
+  const window = await openReviewWindow(client, ticket).catch((err) => {
+    logger.warn('Could not open the review window', { ticketId: ticket.id, error: err.message });
+    return null;
+  });
+  await clientChannel.send(reviewRequestPayload(ticket, window));
+  await clientChannel.send(trustpilotPayload(ticket.guild_id, trustpilotUrl(ticket.guild_id)));
+  return window;
 }
 
 /**

@@ -359,6 +359,7 @@ export const STAFF_COMMANDS = [
     ['Close ticket (button)', 'The channel becomes read-only and is deleted in 48 hours. The client gets a transcript.'],
     ['Keep archived (button)', 'Under the "closed" message: keep the channel forever instead of deleting it.'],
     ['/reopen', 'Undo Close ticket: back to the stage it had reached, not deleted, the client can write again.'],
+    ['/askreview', 'Finished order: send the review messages again (Discord + Trustpilot), clients get 2 more days in reviews.'],
   ]],
   ['📊 Looking around', [
     ['/orders [status:]', 'Open tickets on this server, overdue first.'],

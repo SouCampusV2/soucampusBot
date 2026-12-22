@@ -5,8 +5,8 @@
  *
  * Needs the GuildMessages intent (non-privileged) to see the new message. Only messages whose
  * webhookId is one /setup site_channel created (in its own channel) are touched — not people,
- * not other bots, not announcements. Under every site post (announcements too) the bot also
- * pings the roles members picked in the notifications card (pingSubscribers).
+ * not other bots, not announcements. Under site announcements the bot pings the subscribers'
+ * role (pingSubscribers); build posts already carry their role, so no second ping there.
  */
 
 import { getSetting } from '../../core/GuildConfig.js';
@@ -56,10 +56,12 @@ export async function reactToShowcasePost(message) {
  * A webhook cannot be trusted to ping roles (it does not know our role ids, and roles are not
  * mentionable for everyone), so the bot replies under the site's post with the roles of the
  * people who asked for these pings in the notifications card. The bot may ping any role.
+ * Only kinds with `notify` (announcements), and not when the post already pinged @everyone.
  * @param {import('discord.js').Message} message
  * @param {{ notify?: string[] }} meta
  */
 async function pingSubscribers(message, meta) {
+  if (message.mentions?.everyone) return;
   const roleIds = [
     ...new Set((meta.notify ?? []).map((kind) => getSetting(message.guildId, NOTIFY_ROLES[kind].setting)).filter(Boolean)),
   ];

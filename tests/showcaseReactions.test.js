@@ -115,42 +115,50 @@ function sitePost(guildId, channelId, webhookId) {
   };
 }
 
-test('a free build from the site pings Free builds and New maps subscribers, only those roles', async () => {
-  const g = 'g-ping-free';
-  setSetting(g, 'channel_free', 'free-ch');
-  setSetting(g, 'free_webhook_id', 'free-hook');
-  setSetting(g, 'role_notify_free', 'r-free');
-  setSetting(g, 'role_notify_maps', 'r-maps');
-  setSetting(g, 'role_notify_portfolio', 'r-portfolio');
-  const post = sitePost(g, 'free-ch', 'free-hook');
-  await reactToShowcasePost(post.message);
-  assert.equal(post.replies.length, 1);
-  assert.equal(post.replies[0].content, '🔔 <@&r-free> <@&r-maps>');
-  assert.deepEqual(post.replies[0].allowedMentions, { roles: ['r-free', 'r-maps'], repliedUser: false });
+test('build posts get no ping message: the site already put the role into the post', async () => {
+  const g = 'g-ping-builds';
+  for (const [channel, hook, role] of [
+    ['channel_showcase', 'showcase_webhook_id', 'role_notify_portfolio'],
+    ['channel_premade', 'premade_webhook_id', 'role_notify_premade'],
+    ['channel_free', 'free_webhook_id', 'role_notify_free'],
+  ]) {
+    setSetting(g, channel, `ch-${channel}`);
+    setSetting(g, hook, `hook-${channel}`);
+    setSetting(g, role, `r-${channel}`);
+    const post = sitePost(g, `ch-${channel}`, `hook-${channel}`);
+    await reactToShowcasePost(post.message);
+    assert.equal(post.replies.length, 0, channel);
+  }
 });
 
-test('announcements from the site ping too (no reactions there); a kind without a role is silent', async () => {
+test('announcements ping their role once, and not on top of @everyone', async () => {
   const g = 'g-ping-ann';
   setSetting(g, 'channel_announcements', 'ann-ch');
   setSetting(g, 'announce_webhook_id', 'ann-hook');
-  setSetting(g, 'channel_premade', 'pre-ch');
-  setSetting(g, 'premade_webhook_id', 'pre-hook');
+  const noRole = sitePost(g, 'ann-ch', 'ann-hook');
+  await reactToShowcasePost(noRole.message);
+  assert.equal(noRole.replies.length, 0, 'no role set up');
+
   setSetting(g, 'role_notify_announcements', 'r-ann');
   const ann = sitePost(g, 'ann-ch', 'ann-hook');
   await reactToShowcasePost(ann.message);
+  assert.equal(ann.replies.length, 1);
   assert.equal(ann.replies[0].content, '🔔 <@&r-ann>');
-  const premade = sitePost(g, 'pre-ch', 'pre-hook');
-  await reactToShowcasePost(premade.message);
-  assert.equal(premade.replies.length, 0, 'no premade or maps role set up');
+  assert.deepEqual(ann.replies[0].allowedMentions, { roles: ['r-ann'], repliedUser: false });
+
+  const everyone = sitePost(g, 'ann-ch', 'ann-hook');
+  everyone.message.mentions = { everyone: true };
+  await reactToShowcasePost(everyone.message);
+  assert.equal(everyone.replies.length, 0);
 });
 
 test('no ping under a stranger webhook or a person in the same channel', async () => {
   const g = 'g-ping-stranger';
-  setSetting(g, 'channel_free', 'free-ch');
-  setSetting(g, 'free_webhook_id', 'free-hook');
-  setSetting(g, 'role_notify_free', 'r-free');
-  const stranger = sitePost(g, 'free-ch', 'other-hook');
-  const person = sitePost(g, 'free-ch', null);
+  setSetting(g, 'channel_announcements', 'ann-ch');
+  setSetting(g, 'announce_webhook_id', 'ann-hook');
+  setSetting(g, 'role_notify_announcements', 'r-ann');
+  const stranger = sitePost(g, 'ann-ch', 'other-hook');
+  const person = sitePost(g, 'ann-ch', null);
   await reactToShowcasePost(stranger.message);
   await reactToShowcasePost(person.message);
   assert.equal(stranger.replies.length + person.replies.length, 0);

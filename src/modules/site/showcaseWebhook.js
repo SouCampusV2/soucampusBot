@@ -22,6 +22,8 @@ export const ANNOUNCE_WEBHOOK_NAME = 'SouCampus Announcements';
  * one channel never breaks the others. `reactions` — the bot adds /setup showcase_reactions
  * under these posts. `notify` — NOTIFY_ROLES kinds the bot pings in a reply under each post
  * (members pick them in the notifications card); a kind without a role set up is skipped.
+ * Build channels have none: the site puts the channel's role into the post itself, and a
+ * reply would be a second ping. Announcements never carry a role, so the bot adds it.
  */
 export const SITE_CHANNELS = {
   portfolio: {
@@ -31,7 +33,6 @@ export const SITE_CHANNELS = {
     webhookKey: 'showcase_webhook_id',
     env: 'DISCORD_SHOWCASE_WEBHOOK_URL',
     reactions: true,
-    notify: ['portfolio'],
   },
   premade: {
     label: 'premade builds',
@@ -40,7 +41,6 @@ export const SITE_CHANNELS = {
     webhookKey: 'premade_webhook_id',
     env: 'DISCORD_PREMADE_WEBHOOK_URL',
     reactions: true,
-    notify: ['premade', 'maps'],
   },
   free: {
     label: 'free builds',
@@ -49,7 +49,6 @@ export const SITE_CHANNELS = {
     webhookKey: 'free_webhook_id',
     env: 'DISCORD_FREE_WEBHOOK_URL',
     reactions: true,
-    notify: ['free', 'maps'],
   },
   announcements: {
     label: 'announcements',

@@ -8,7 +8,7 @@
 |---|---|
 | Сервер | Hostinger KVM 1, Ubuntu 24.04, 4 ГБ, 1 ядро — IP `76.13.156.182` |
 | Соседи | n8n + traefik, nginx сайта (`soucampus-web`), позже `souc-scanner` |
-| Пользователь | `deploy` (группа `docker`), ключ `~/.ssh/bocampus_vps` на ПК владельца |
+| Пользователь | `deploy` (группа `docker`), ключ `~/.ssh/bocampus_vps` на нынешнем ПК владельца (подпись `bocampus-deploy-second-pc`) |
 | Папка | `/home/deploy/bocampus` — клон репозитория |
 | Данные | `/home/deploy/bocampus/data/bot.db` + `data/backups/` (в git не попадает) |
 | Секреты | `/home/deploy/bocampus/.env`, права `600`, только на сервере |
@@ -29,6 +29,13 @@
   хранит 14 последних (`src/jobs/backupJob.js`).
 
 ## Обновить бота
+
+⚠️ **Прежнего основного ПК больше нет** (владелец, 22.12.2026): доступа к нему
+нет, не предлагать «сделай с основного ПК». Работаем с нынешнего; ключ
+`bocampus-deploy-second-pc` должен быть в `/home/deploy/.ssh/authorized_keys`.
+Если вход отклонён (`Permission denied`) — сразу, в той же сессии, дать владельцу
+команду для терминала hPanel, а не откладывать строкой в задачах. Код в
+`master` ≠ бот обновлён.
 
 С ПК (Claude делает так же):
 

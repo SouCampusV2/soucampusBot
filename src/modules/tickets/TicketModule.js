@@ -104,14 +104,9 @@ async function registerSlashCommands(client) {
     if (guildId) {
       await client.application.commands.set(commands, guildId);
       logger.info('Slash commands registered (guild)', { guildId, count: commands.length });
-      // Global commands are a separate list: one left by an old version shows up in the menu as a
-      // second command with the same name (/archive, 27.12). Remove only such duplicates of ours.
-      const names = new Set(commands.map((c) => c.name));
-      const stale = (await client.application.commands.fetch()).filter((c) => !c.guildId && names.has(c.name));
-      for (const command of stale.values()) {
-        await command.delete();
-        logger.info('Old global command removed', { name: command.name });
-      }
+      // Global commands are a separate list: ones left by an old version stay in the menu and
+      // answer "The application did not respond" (/archive, 27.12). With GUILD_ID there are none.
+      await client.application.commands.set([]);
     } else {
       await client.application.commands.set(commands);
       logger.info('Slash commands registered (global)', { count: commands.length });

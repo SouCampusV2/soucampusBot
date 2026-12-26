@@ -209,6 +209,8 @@ CREATE TABLE IF NOT EXISTS guild_config (
   trustpilot_url TEXT,
   channel_commands_ru TEXT,
   commands_ru_message_id TEXT,
+  channel_commands_es TEXT,
+  commands_es_message_id TEXT,
   updated_at TEXT DEFAULT CURRENT_TIMESTAMP
 );
 

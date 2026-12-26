@@ -247,13 +247,15 @@ export async function handleSetupCommand(interaction) {
           channelKey: 'channel_commands',
           messageKey: 'commands_message_id',
         });
-        // The same card in Russian, right under it (owner, 16.12: quicker to read for him).
-        await upsertCard(channel, {
-          payload: getCommandsPayload(guildId, 'ru'),
-          channelKey: 'channel_commands_ru',
-          messageKey: 'commands_ru_message_id',
-        });
-        await interaction.editReply({ content: `✅ Commands cards (English + Russian) ${result} in <#${channel.id}>. Keep that channel staff-only.` });
+        // The same card in Russian (owner, 16.12) and Spanish (co-founder, 27.12), right under it.
+        for (const lang of ['ru', 'es']) {
+          await upsertCard(channel, {
+            payload: getCommandsPayload(guildId, lang),
+            channelKey: `channel_commands_${lang}`,
+            messageKey: `commands_${lang}_message_id`,
+          });
+        }
+        await interaction.editReply({ content: `✅ Commands cards (English, Russian, Spanish) ${result} in <#${channel.id}>. Keep that channel staff-only.` });
         return;
       }
       case 'notifications': {

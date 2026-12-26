@@ -39,8 +39,9 @@ import { getSetting } from '../core/GuildConfig.js';
 import { TIERS } from '../modules/clients/ClientTiers.js';
 import { estimateOrder, formatEstimate } from '../utils/pricing.js';
 import { STAFF_COMMANDS_RU, STAFF_COMMANDS_RU_CARD } from './staffCommandsRu.js';
+import { STAFF_COMMANDS_ES, STAFF_COMMANDS_ES_CARD } from './staffCommandsEs.js';
 
-export { STAFF_COMMANDS_RU };
+export { STAFF_COMMANDS_RU, STAFF_COMMANDS_ES };
 
 const EMBED_COLOR = 0x5865f2; // Discord blurple / brand (default)
 
@@ -399,13 +400,14 @@ const COMMANDS_CARD_TEXT = {
     groups: STAFF_COMMANDS,
   },
   ru: STAFF_COMMANDS_RU_CARD,
+  es: STAFF_COMMANDS_ES_CARD,
 };
 
 /**
  * Commands card for a staff channel: every staff command, grouped, in plain words (owner, 12.12).
- * /setup commands posts it twice: English, then Russian.
+ * /setup commands posts it three times: English, Russian, Spanish.
  * @param {string} guildId
- * @param {'en' | 'ru'} [lang]
+ * @param {'en' | 'ru' | 'es'} [lang]
  */
 export function getCommandsPayload(guildId, lang = 'en') {
   const { head, foot, groups } = COMMANDS_CARD_TEXT[lang] ?? COMMANDS_CARD_TEXT.en;

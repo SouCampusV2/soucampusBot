@@ -64,6 +64,8 @@ export const SETTINGS = {
   commands_message_id: { column: 'commands_message_id', env: null },
   channel_commands_ru: { column: 'channel_commands_ru', env: null },
   commands_ru_message_id: { column: 'commands_ru_message_id', env: null },
+  channel_commands_es: { column: 'channel_commands_es', env: null },
+  commands_es_message_id: { column: 'commands_es_message_id', env: null },
 };
 
 /** In-memory cache: guildId -> config row. Invalidated on write. */

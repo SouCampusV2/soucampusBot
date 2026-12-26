@@ -32,7 +32,7 @@ export function beginClose(ticketId) {
 /**
  * Post the closed notice and archive the ticket's channels read-only.
  * @param {import('discord.js').Client} client
- * @param {{ ticket: object, deleteAt: number }} closed - from beginClose
+ * @param {{ ticket: object, deleteAt: number | null }} closed - from beginClose; deleteAt null = kept (/archive)
  * @param {{ closedBy: string, note?: string }} by - user id, or the bot's own id for automatic closes
  */
 export async function archiveClosed(client, { ticket, deleteAt }, { closedBy, note }) {
@@ -40,7 +40,7 @@ export async function archiveClosed(client, { ticket, deleteAt }, { closedBy, no
   if (clientChannel) {
     await clientChannel.send({
       content: (note ? `${note}\n` : '') + ticketClosedText(closedBy, deleteAt),
-      components: [keepChannelButtonRow(ticket.id)],
+      components: deleteAt ? [keepChannelButtonRow(ticket.id)] : [],
     });
     // The client and an assigned freelancer have their own overwrites in this channel.
     await archiveChannel(clientChannel, [ticket.client_id, ticket.assigned_freelancer_id], { ticketId: ticket.id });

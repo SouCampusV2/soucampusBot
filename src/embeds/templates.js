@@ -361,6 +361,7 @@ export const STAFF_COMMANDS = [
   ['🔒 Closing & reopening', [
     ['Close ticket (button)', 'The channel becomes read-only and is deleted in 48 hours. The client gets a transcript.'],
     ['Keep archived (button)', 'Under the "closed" message: keep the channel forever instead of deleting it.'],
+    ['/archive', 'Close the ticket and keep its channel in the archive: it is not deleted.'],
     ['/reopen', 'Undo Close ticket: back to the stage it had reached, not deleted, the client can write again.'],
   ]],
   ['⭐ Reviews', [
@@ -1505,10 +1506,13 @@ export function keepChannelButtonRow(ticketId) {
 /**
  * Notice posted in a ticket channel when it is closed.
  * @param {string} closedById
- * @param {number} deleteAtMs
+ * @param {number | null} deleteAtMs - null: the channel is kept (/archive)
  * @returns {string}
  */
 export function ticketClosedText(closedById, deleteAtMs) {
+  if (!deleteAtMs) {
+    return `📦 Ticket closed and archived by <@${closedById}>. This channel is now read-only and will not be deleted. A manager can bring it back with \`/reopen\`.`;
+  }
   const at = Math.floor(deleteAtMs / 1000);
   return (
     `🔒 Ticket closed by <@${closedById}>. This channel is now read-only and will be deleted <t:${at}:R>.\n` +

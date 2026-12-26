@@ -9,7 +9,8 @@ import { ordersCommandData, handleOrdersCommand } from '../../commands/ordersCom
 import { statsCommandData, handleStatsCommand } from '../../commands/statsCommand.js';
 import { setupCommandData, handleSetupCommand } from '../../commands/setupCommand.js';
 import { takeCommandData, handleTakeCommand, paylinkCommandData, handlePaylinkCommand } from '../../commands/takeCommand.js';
-import { reopenCommandData, handleReopenCommand } from '../../commands/reopenCommand.js';
+import { archiveCommandData, handleArchiveCommand } from '../../commands/archiveCommand.js';
+import { reopenCommandData,handleReopenCommand } from '../../commands/reopenCommand.js';
 import { askReviewCommandData, handleAskReviewCommand } from '../../commands/askReviewCommand.js';
 import { reviewPermissionCommandData, handleReviewPermissionCommand } from '../../commands/reviewPermissionCommand.js';
 import { attachClientTiers } from '../clients/ClientTiers.js';
@@ -97,12 +98,20 @@ async function postLegacyPanel(client) {
  * @param {import('discord.js').Client} client
  */
 async function registerSlashCommands(client) {
-  const commands = [inviteCommandData, setupCommandData, ordersCommandData, statsCommandData, rulesCommandData, takeCommandData, paylinkCommandData, reopenCommandData, askReviewCommandData, reviewPermissionCommandData];
+  const commands = [inviteCommandData, setupCommandData, ordersCommandData, statsCommandData, rulesCommandData, takeCommandData, paylinkCommandData, archiveCommandData, reopenCommandData, askReviewCommandData, reviewPermissionCommandData];
   const guildId = process.env.GUILD_ID;
   try {
     if (guildId) {
       await client.application.commands.set(commands, guildId);
       logger.info('Slash commands registered (guild)', { guildId, count: commands.length });
+      // Global commands are a separate list: one left by an old version shows up in the menu as a
+      // second command with the same name (/archive, 27.12). Remove only such duplicates of ours.
+      const names = new Set(commands.map((c) => c.name));
+      const stale = (await client.application.commands.fetch()).filter((c) => !c.guildId && names.has(c.name));
+      for (const command of stale.values()) {
+        await command.delete();
+        logger.info('Old global command removed', { name: command.name });
+      }
     } else {
       await client.application.commands.set(commands);
       logger.info('Slash commands registered (global)', { count: commands.length });
@@ -124,6 +133,7 @@ export function registerTicketModule(client) {
   registerCommandHandler('rules', handleRulesCommand);
   registerCommandHandler('take', handleTakeCommand);
   registerCommandHandler('paylink', handlePaylinkCommand);
+  registerCommandHandler('archive', handleArchiveCommand);
   registerCommandHandler('reopen', handleReopenCommand);
   registerCommandHandler('askreview', handleAskReviewCommand);
   registerCommandHandler('reviewpermission', handleReviewPermissionCommand);

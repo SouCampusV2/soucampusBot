@@ -14,6 +14,7 @@ import { reopenTicket, STATUS } from '../modules/tickets/TicketStatus.js';
 import { ticketCategoryId } from '../modules/tickets/openTicket.js';
 import { getSetting } from '../core/GuildConfig.js';
 import { isManagerOrAdmin, getBuilderOnlyRoles } from '../utils/permissions.js';
+import { setArchiveHidden } from '../utils/channels.js';
 import { logger } from '../utils/logger.js';
 
 export const reopenCommandData = new SlashCommandBuilder()
@@ -62,6 +63,7 @@ export async function handleReopenCommand(interaction) {
     if (category) {
       await step('move back', () => clientChannel.setParent(category, { lockPermissions: false }), ticket.id);
     }
+    await setArchiveHidden(clientChannel, false, { ticketId: ticket.id });
     for (const id of [ticket.client_id, ticket.assigned_freelancer_id].filter(Boolean)) {
       await step('unlock', () => clientChannel.permissionOverwrites.edit(id, { SendMessages: true }), ticket.id);
     }
@@ -82,6 +84,7 @@ export async function handleReopenCommand(interaction) {
     if (quoteChannel?.guild) {
       const category = getSetting(quoteChannel.guild.id, 'category_quotes');
       if (category) await step('move quotes back', () => quoteChannel.setParent(category, { lockPermissions: false }), ticket.id);
+      await setArchiveHidden(quoteChannel, false, { ticketId: ticket.id });
       // @everyone back to no SendMessages overwrite (it never could see the channel anyway).
       await step('unlock quotes', () => quoteChannel.permissionOverwrites.edit(quoteChannel.guild.id, { SendMessages: null }), ticket.id);
       for (const role of getBuilderOnlyRoles(quoteChannel.guild)) {

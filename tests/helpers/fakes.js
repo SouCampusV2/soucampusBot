@@ -90,6 +90,7 @@ export function fakeChannel(guild, { id = nextId(), parentId = null } = {}) {
       },
     },
     permissionOverwrites: {
+      cache: new Collection(), // overwrites the channel already has; a test fills it when it matters
       async set(list) {
         channel.permissionOverwritesOnCreate = list;
       },
